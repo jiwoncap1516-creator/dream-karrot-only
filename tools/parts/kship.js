@@ -1,10 +1,11 @@
-  /* ══════════════════ 🚚 당근 출고 v2 — 사진 2장 → AI 5칸 → 📋 출고지시서 → ✅ 출고 완료·매출 ══════════════════
-     · 시안(work/_karrot_kship_v2_preview) 그대로: ① 상품 사진 + ② 수거 정보 두 장을 올리면
-       AI가 품번(no · A013) · 출고 날짜(kdate · MM/DD) · 수거번호(kno) · 상품명(name) · 판매금액(price) 5칸을 채운다
-     · 📋 출고지시서 만들기 → 지시서 카드(사진·품번·상품명·판매금액·수거번호·출고 날짜 · ✅ 출고 완료 · 📤 카톡으로 보내기)
-     · ✅ 출고 완료 → 매출 합산 + 연결된 2번(상품 다운) 상품 비움 · 수거일별 묶음 유지
+  /* ══════════════════ 🚚 당근 출고 v3 — 2칸 전환 바 · 사진 2장 · 체크 일괄 출고완료 · ↩️ 복구 ══════════════════
+     · 상단 큼직한 2칸 전환 바는 어느 화면에서나 그대로: [📝 출고지시서 만들기] | [📋 출고지시서 (N건)]
+     · 만들기 화면: ① 상품 사진 + ② 수거 정보 두 장을 올리면 AI가 품번 · 출고 날짜 · 수거번호 · 상품명 · 판매금액 5칸을 채운다
+     · 지시서 카드(심플): 사진 2장(탭하면 크게 보기) + 당근 수거번호(크게) + 출고 날짜 + 품번 · 상품명 · 판매금액
+     · 카드마다 개별 체크 → 상단 일괄 바의 [전체 선택] · [✅ 출고완료 (N건)] · [↩️ 복구]
+       출고완료 = 체크한 지시서를 목록에서 일괄 빼고 매출에 합산(완료 보관함으로) · 복구 = 방금 출고완료/삭제한 건을 그대로 되돌림
      · 저장: localStorage 'dkonly_ks_v1' + Firestore shops/dream-karrot-only/{dispatches, done} · sales/main
-       (같은 Firestore 프로젝트 · 새 경로 — 기존 매장 데이터 shops/dream/** 는 건드리지 않는다) */
+       사진 필드: img(① 상품 사진) · img2(② 수거 정보) — 예전 기록의 src(한 장만 저장된 것)도 그대로 읽는다 */
   function esc(s) {
     return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -55,11 +56,13 @@
   }
   function ksMoney(n) { return (Number(n) || 0).toLocaleString('en-US'); }
   /* 달력 아이콘 — 이모지(📅)는 기기마다 특정 날짜 그림으로 보여서 SVG로 그린다 */
-  var KS_CAL_SM = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>';
+  var KS_CAL_SM = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>';
   var KS_CAL_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>';
 
   var LS_KS = 'dkonly_ks_v1';
-  var EXTRACT_SYS = '너는 당근마켓 상품글·판매완료 화면 캡처와 수거(바로구매) 정보 캡처에서 정보를 읽는 도우미다. 사진들에서 다음 5가지를 찾아 JSON으로만 답한다.\n' +
+  var EXTRACT_SYS = '너는 당근마켓 상품글·판매완료 화면 캡처와 수거(바로구매) 정보 캡처에서 정보를 읽는 도우미다.\n' +
+    '사진 2장이 오며 순서는 정해져 있지 않다 — 1번 칸이 상품 사진이고 2번 칸이 수거 정보라는 보장이 없다.\n' +
+    '두 장을 모두 보고 어느 사진에 상품 정보(품번·상품명·판매금액)가 있고 어느 사진에 수거 정보(수거번호·출고 날짜)가 있는지 스스로 가려낸 뒤, 다음 5가지를 찾아 JSON으로만 답한다.\n' +
     '- no: 상품 품번. 상품글 본문·제목에 적힌 번호. 예: "A013"\n' +
     '- kdate: 출고(수거) 날짜. "MM/DD" 형식 예: "12/18" (예: "12월 18일 (금)" → "12/18")\n' +
     '- kno: 수거번호. 예: "당근 604D", "당근 144동"\n' +
@@ -67,19 +70,43 @@
     '- price: 판매 금액 숫자만 (원). 예: 45000\n' +
     '사진에서 찾을 수 없는 값은 "" 또는 0으로 둔다. 지어내지 않는다.\n' +
     'JSON: {"no":"...","kdate":"...","kno":"...","name":"...","price":0}';
-  var EXTRACT_ASK = '이 사진들에서 품번, 출고 날짜, 수거번호, 상품명, 판매 금액을 읽어서 JSON으로만 답해 줘.';
+  var EXTRACT_ASK = '사진 2장을 순서 상관없이 보내. 두 장을 모두 보고(어느 쪽이 상품 사진이고 어느 쪽이 수거 정보인지는 네가 판단해서) 품번, 출고 날짜, 수거번호, 상품명, 판매 금액을 읽어서 JSON으로만 답해 줘.';
 
   var ks = {
-    form: { open: true, photos: [], no: '', kdate: '', kno: '', name: '', price: '', ai: 'idle' },
-    sub: 'list', dispatches: [], done: [], sales: ksDefaultSales(),
+    /* sub: 'make'(📝 출고지시서 만들기) | 'list'(📋 출고지시서) | 'sales'(✅ 매출 — 지시서 화면 아래 링크로만 들어간다) */
+    form: { photos: [], no: '', kdate: '', kno: '', name: '', price: '', ai: 'idle' },
+    sub: 'make', dispatches: [], done: [], sales: ksDefaultSales(),
+    sel: {}, undo: [],
     loaded: false, synced: false, pushedAt: {}, dead: {}, seq: 0, pick: 0
   };
+
+  /* ── 이 폰 저장 (사진 2장이 쌓여 공간이 모자라면 오래된 기록의 사진만 빼고 다시 저장) ── */
+  function ksSlimList(list, keep) {
+    var n = 0;
+    return list.map(function (r) {
+      n++;
+      return n > keep ? Object.assign({}, r, { img: '', img2: '', src: '' }) : r;
+    });
+  }
   function ksSave() {
-    try {
-      localStorage.setItem(LS_KS, JSON.stringify({
-        form: ks.form, sub: ks.sub, dispatches: ks.dispatches, done: ks.done, sales: ks.sales, seq: ks.seq
-      }));
-    } catch (e) {}
+    var steps = [9999, 6, 0];
+    for (var i = 0; i < steps.length; i++) {
+      try {
+        localStorage.setItem(LS_KS, JSON.stringify({
+          form: ks.form, sub: ks.sub, sales: ks.sales, seq: ks.seq,
+          dispatches: ksSlimList(ks.dispatches, steps[i]), done: ksSlimList(ks.done, steps[i])
+        }));
+        return true;
+      } catch (e) {}
+    }
+    return false;
+  }
+  /* 예전 기록 호환 — 사진 한 장짜리(src)는 img 로 읽는다 */
+  function ksNormRec(r) {
+    var o = Object.assign({}, r || {});
+    if (!o.img && o.src) o.img = o.src;
+    if (!o.img2) o.img2 = '';
+    return o;
   }
   function ksLoad() {
     try {
@@ -87,9 +114,10 @@
       if (raw && typeof raw === 'object') {
         if (raw.form && typeof raw.form === 'object') ks.form = Object.assign(ks.form, raw.form);
         if (!Array.isArray(ks.form.photos)) ks.form.photos = [];
-        if (raw.sub === 'done' || raw.sub === 'list') ks.sub = raw.sub;
-        if (Array.isArray(raw.dispatches)) ks.dispatches = raw.dispatches;
-        if (Array.isArray(raw.done)) ks.done = raw.done;
+        if (raw.sub === 'done' || raw.sub === 'sales') ks.sub = 'sales';
+        else if (raw.sub === 'list' || raw.sub === 'make') ks.sub = raw.sub;
+        if (Array.isArray(raw.dispatches)) ks.dispatches = raw.dispatches.map(ksNormRec);
+        if (Array.isArray(raw.done)) ks.done = raw.done.map(ksNormRec);
         if (raw.sales && typeof raw.sales === 'object') ks.sales = Object.assign(ksDefaultSales(), raw.sales);
         ks.seq = Number(raw.seq) || 0;
       }
@@ -130,6 +158,18 @@
     share.items.forEach(function (x) { if (x.id === id) out = ksNormNo(x.no); });
     return out;
   }
+  /* 사진 두 장 — ① img(예전 기록은 src) ② img2 */
+  function ksPic1(d) { return (d && (d.img || d.src)) || ''; }
+  function ksPic2(d) { return (d && d.img2) || ''; }
+  function ksPicsOf(d) { return [ksPic1(d), ksPic2(d)].filter(Boolean); }
+  function ksSumOf(list) { return list.reduce(function (a, b) { return a + (Number(b.price) || 0); }, 0); }
+  function ksSorted(list) {
+    return list.slice().sort(function (a, b) {
+      var d = ksDateSortKey(ksNormDate(a.kdate || '')) - ksDateSortKey(ksNormDate(b.kdate || ''));
+      if (d) return d;
+      return (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0);
+    });
+  }
 
   /* ── Firestore (shops/dream-karrot-only) · 실시간 듣기 ── */
   function ksColRef(name) { return sync.fs.collection(sync.db, 'shops', SHOP, name); }
@@ -137,9 +177,10 @@
   function ksSalesRef() { return sync.fs.doc(sync.db, 'shops', SHOP, 'sales', 'main'); }
   function ksStripDispatch(d) {
     return {
-      no: d.no || '', src: d.src || '', name: d.name || '', price: Number(d.price) || 0,
-      kno: d.kno || '', kdate: d.kdate || '', itemId: d.itemId || '', doneAt: Number(d.doneAt) || 0,
-      createdAt: Number(d.createdAt) || 0, updatedAt: Number(d.updatedAt) || 0
+      no: d.no || '', img: ksPic1(d), img2: ksPic2(d), src: d.src || '',
+      name: d.name || '', price: Number(d.price) || 0,
+      kno: d.kno || '', kdate: d.kdate || '', itemId: d.itemId || '',
+      doneAt: Number(d.doneAt) || 0, createdAt: Number(d.createdAt) || 0, updatedAt: Number(d.updatedAt) || 0
     };
   }
   function ksPushDoc(col, rec) {
@@ -176,10 +217,13 @@
     var out = [], changed = false, now = Date.now();
     Object.keys(remote).forEach(function (id) {
       var dk = col + ':' + id;
-      if (ks.dead[dk] && now - ks.dead[dk] < 30000) return;   /* 방금 이 폰에서 지운 문서 — 늦게 도착한 스냅샷 무시 */
       var rm = remote[id], lc = byId[id];
+      if (ks.dead[dk] && now - ks.dead[dk] < 30000) {   /* 방금 이 폰에서 지운 문서 — 늦게 도착한 스냅샷 무시 */
+        if (lc) out.push(lc);                          /* 이미 이 폰에서 되살렸으면 그 기록을 지킨다 */
+        return;
+      }
       if (lc && (lc._pending || (Number(lc.updatedAt) || 0) > (Number(rm.updatedAt) || 0))) { out.push(lc); return; }
-      var rec = Object.assign({}, rm, { id: id }); delete rec._pending;
+      var rec = ksNormRec(Object.assign({}, rm, { id: id })); delete rec._pending;
       if (lc && ksSame(lc, rec)) out.push(lc);
       else { out.push(rec); changed = true; }
     });
@@ -189,7 +233,15 @@
       changed = true;
     });
     if (out.length !== arr.length) changed = true;
-    if (changed) { ks[col] = out; ksSave(); if (state.tab === 'kship') renderKs(true); }
+    if (changed) {
+      ks[col] = out;
+      /* 목록에서 사라진 지시서의 체크는 푼다 */
+      Object.keys(ks.sel).forEach(function (id) {
+        if (!ks.dispatches.some(function (r) { return r.id === id; })) delete ks.sel[id];
+      });
+      ksSave();
+      if (state.tab === 'kship') renderKs(true);
+    }
   }
   function ksListen() {
     if (ks.synced || !sync.fs || sync.mode !== 'live') return;
@@ -219,6 +271,20 @@
     if (ks.sales && ks.sales._pending) ksPushSales();
   }
 
+  /* ── 체크(선택) ── */
+  function ksSelCount() { return ks.dispatches.filter(function (r) { return !!ks.sel[r.id]; }).length; }
+  function ksSelAllOn() { return ks.dispatches.length > 0 && ksSelCount() === ks.dispatches.length; }
+  function ksSelToggle(id) {
+    if (!id) return;
+    if (ks.sel[id]) delete ks.sel[id]; else ks.sel[id] = true;
+    renderKs(true);
+  }
+  function ksSelAll() {
+    if (ksSelAllOn()) ks.sel = {};
+    else ks.dispatches.forEach(function (r) { ks.sel[r.id] = true; });
+    renderKs(true);
+  }
+
   /* ── 화면 HTML ── */
   function ksAiInfo() {
     var ai = ks.form.ai || 'idle';
@@ -228,6 +294,18 @@
     if (ai === 'fail') return { b: T('AI가 못 읽었어요'), s: T('직접 입력해 주세요'), warn: true };
     if (ai === 'nokey') return { b: T('직접 입력해 주세요'), s: T('사진은 지시서 카드에 붙어요'), warn: true };
     return { b: T('🤖 AI 자동 입력'), s: T('사진 2장을 올리면 5칸을 읽어요'), warn: false };
+  }
+  /* 상단 큼직한 2칸 전환 바 — 만들기 | 지시서 (N건) : 어느 화면에서나 그대로 있다 */
+  function ksTopHTML() {
+    var n = ks.dispatches.length;
+    var onMake = ks.sub === 'make';
+    return '<div class="dks-tabs2" role="tablist">' +
+      '<button type="button" role="tab" class="dks-t2' + (onMake ? ' on' : '') + '" data-dks="sub" data-v="make" aria-selected="' + onMake + '">' +
+        '<span class="ic" aria-hidden="true">📝</span><span class="tx">' + esc(T('출고지시서 만들기')) + '</span></button>' +
+      '<button type="button" role="tab" class="dks-t2' + (onMake ? '' : ' on') + '" data-dks="sub" data-v="list" aria-selected="' + (!onMake) + '">' +
+        '<span class="ic" aria-hidden="true">📋</span><span class="tx">' + esc(T('출고지시서')) + '</span>' +
+        '<i class="n">' + esc(T('{n}건', { n: n })) + '</i></button>' +
+    '</div>';
   }
   function ksSlotHTML(i, ic, lb) {
     var f = ks.form;
@@ -243,15 +321,10 @@
   }
   function ksFormHTML() {
     var f = ks.form;
-    if (!f.open) {
-      return '<button type="button" class="dks-formbar" data-dks="toggle">' +
-        '<b><span class="plus">＋</span>' + esc(T('판매완료 등록')) + '</b>' +
-        '<small>' + esc(T('사진 2장 → 🤖 AI 5칸')) + '</small><i aria-hidden="true">›</i></button>';
-    }
     var ai = ksAiInfo();
-    return '<p class="dks-hintline">' + esc(T('사진 2장만 올리면')) + ' <b>' + esc(T('AI가 5칸을 채워요')) + '</b> · ' + esc(T('고칠 곳만 고치세요')) + '</p>' +
+    return '<p class="dks-hintline">' + esc(T('사진 2장을 순서 상관없이 올리면')) + ' <b>' + esc(T('AI가 알아서 읽고 5칸을 채워요')) + '</b></p>' +
       '<section class="dks-photocard">' +
-        '<div class="dks-photorow">' + ksSlotHTML(0, '🛍️', T('상품 사진')) + ksSlotHTML(1, '🚚', T('수거 정보')) + '</div>' +
+        '<div class="dks-photorow">' + ksSlotHTML(0, '🖼️', T('사진 1')) + ksSlotHTML(1, '🖼️', T('사진 2')) + '</div>' +
         '<div class="dks-aifill' + (ai.warn ? ' warn' : '') + '"><span class="ic" aria-hidden="true">🤖</span>' +
           '<span class="tx"><b>' + esc(ai.b) + '</b><small>' + esc(ai.s) + '</small></span></div>' +
       '</section>' +
@@ -278,79 +351,83 @@
           '<i class="unit">' + esc(T('원')) + '</i></span></label>' +
       '</section>' +
       '<div class="dks-dock">' +
-        '<p class="note">' + esc(T('사진은 1번(상품 사진)이 지시서에 들어가요')) + '</p>' +
+        '<p class="note">' + esc(T('올린 사진 2장이 모두 지시서에 들어가요')) + '</p>' +
         '<button type="button" class="dks-cta" id="ksSubmit" data-dks="submit">' + esc(T('📋 출고지시서 만들기')) + '</button>' +
       '</div>';
   }
-  function ksSwitchHTML() {
-    return '<div class="dks-switch" role="tablist">' +
-      '<button type="button" role="tab" class="' + (ks.sub === 'list' ? 'on' : '') + '" data-dks="sub" data-v="list" aria-selected="' + (ks.sub === 'list') + '">' +
-        esc(T('📋 출고지시서')) + ' <i>' + ks.dispatches.length + '</i></button>' +
-      '<button type="button" role="tab" class="' + (ks.sub === 'done' ? 'on' : '') + '" data-dks="sub" data-v="done" aria-selected="' + (ks.sub === 'done') + '">' +
-        esc(T('✅ 매출')) + ' <i>' + ks.done.length + '</i></button>' +
+  /* 상단 일괄 제어 바 — 전체 선택 · ✅ 출고완료 (N건) · ↩️ 복구 */
+  function ksBulkHTML() {
+    var n = ks.dispatches.length, sel = ksSelCount(), all = ksSelAllOn();
+    var aria = all ? 'true' : (sel ? 'mixed' : 'false');
+    var mark = all ? '✓' : (sel ? '–' : '');
+    return '<div class="dks-bulk">' +
+      '<div class="dks-bk-top">' +
+        '<button type="button" class="dks-all" data-dks="selall" role="checkbox" aria-checked="' + aria + '"' + (n ? '' : ' disabled') + '>' +
+          '<span class="bx" aria-hidden="true">' + mark + '</span><span>' + esc(T('전체 선택')) + '</span></button>' +
+        '<span class="dks-bk-cnt">' + esc(T('선택 {n}건', { n: sel })) + '</span>' +
+      '</div>' +
+      '<div class="dks-bk-btns">' +
+        '<button type="button" class="dks-bk-done" data-dks="bulkdone"' + (sel ? '' : ' disabled') + '>' +
+          esc(T('✅ 출고완료 ({n}건)', { n: sel })) + '</button>' +
+        '<button type="button" class="dks-bk-undo" data-dks="undo"' + (ks.undo.length ? '' : ' disabled') + '>' +
+          esc(T('↩️ 복구')) + '</button>' +
+      '</div>' +
     '</div>';
   }
-  function ksGroupByDate(list) {
-    var keys = [], map = {};
-    list.forEach(function (r) {
-      var k = ksNormDate(r.kdate || '') || '—';
-      if (!map[k]) { map[k] = []; keys.push(k); }
-      map[k].push(r);
-    });
-    keys.sort(function (a, b) { return ksDateSortKey(a) - ksDateSortKey(b); });
-    return keys.map(function (k) { return { key: k, list: map[k] }; });
-  }
-  function ksSumOf(list) { return list.reduce(function (a, b) { return a + (Number(b.price) || 0); }, 0); }
-  function ksDocHTML(d) {
-    var price = Number(d.price) || 0;
-    var day = ksDateLabel(d.kdate);
-    return '<article class="dks-doc" data-id="' + esc(d.id) + '">' +
-      '<div class="dks-doch"><span class="dks-doctag">' + esc(T('출고지시서')) + '</span>' +
-        '<span class="dks-docdt">' + esc(day) + '</span></div>' +
-      '<div class="dks-docmain">' +
-        '<div class="dks-docphoto">' + (d.src ? '<img src="' + esc(d.src) + '" alt="" />' : '<span class="noimg" aria-hidden="true">🥕</span>') + '</div>' +
-        '<div class="dks-docinfo">' +
-          '<div class="dks-docl1"><span class="dks-bno">' + esc(d.no || '—') + '</span></div>' +
-          '<p class="dks-docnm">' + esc(d.name) + '</p>' +
-          '<div class="dks-docprice"><span class="pl">' + esc(T('판매금액')) + '</span>' +
-            '<b>' + esc(ksMoney(price)) + '<em>' + esc(T('원')) + '</em></b></div>' +
-        '</div>' +
+  /* 지시서 카드 — 사진 2장 · 수거번호(크게) · 출고 날짜 · 품번 · 상품명 · 판매금액 만 */
+  function ksCardHTML(d) {
+    var p1 = ksPic1(d), p2 = ksPic2(d);
+    var on = !!ks.sel[d.id];
+    var photos;
+    if (p1 && p2) {
+      photos = '<div class="dks-photos two">' +
+        '<button type="button" class="dks-ph" data-dks="zoom" data-i="0" aria-label="' + esc(T('사진 {n} 크게 보기', { n: 1 })) + '">' +
+          '<img src="' + esc(p1) + '" alt="" /><i class="phl" aria-hidden="true">1</i></button>' +
+        '<button type="button" class="dks-ph" data-dks="zoom" data-i="1" aria-label="' + esc(T('사진 {n} 크게 보기', { n: 2 })) + '">' +
+          '<img src="' + esc(p2) + '" alt="" /><i class="phl" aria-hidden="true">2</i></button>' +
+      '</div>';
+    } else if (p1 || p2) {
+      photos = '<div class="dks-photos one">' +
+        '<button type="button" class="dks-ph" data-dks="zoom" data-i="0" aria-label="' + esc(T('사진 크게 보기')) + '">' +
+          '<img src="' + esc(p1 || p2) + '" alt="" /></button>' +
+      '</div>';
+    } else {
+      photos = '<div class="dks-photos none"><span aria-hidden="true">🥕</span><small>' + esc(T('사진 없음')) + '</small></div>';
+    }
+    return '<article class="dks-card' + (on ? ' dks-sel' : '') + '" data-id="' + esc(d.id) + '">' +
+      '<div class="dks-ctop">' +
+        '<button type="button" class="dks-ck" data-dks="ck" role="checkbox" aria-checked="' + on + '" aria-label="' + esc(T('선택')) + '">✓</button>' +
+        (d.no ? '<span class="dks-bno">' + esc(d.no) + '</span>' : '') +
+        '<span class="dks-cdate"><span class="dks-cal-ic" aria-hidden="true">' + KS_CAL_SM + '</span>' + esc(ksDateLabel(d.kdate)) + '</span>' +
+        '<button type="button" class="dks-trdel" data-dks="del" aria-label="' + esc(T('삭제')) + '">🗑</button>' +
       '</div>' +
-      '<div class="dks-dockno"><i>' + esc(T('수거번호')) + '</i><b>' + esc(d.kno) + '</b>' +
-        '<span class="warn">' + esc(T('박스에 써주세요')) + '</span></div>' +
-      '<div class="dks-docgrid"><div class="dks-cell"><i>' + esc(T('출고 날짜')) + '</i><b><em>' + esc(day) + '</em></b></div></div>' +
-      '<div class="dks-docbtns">' +
-        '<button type="button" class="dks-bdone" data-dks="done">' + esc(T('✅ 출고 완료')) + '</button>' +
-        '<button type="button" class="dks-bkakao" data-dks="kakao">' + esc(T('📤 카톡으로 보내기')) + '</button>' +
-      '</div>' +
-      '<p class="dks-docfoot">' + esc(T('완료하면 오늘 매출 {p}원에 합산돼요', { p: ksMoney(price) })) + '</p>' +
-      '<div class="dks-docmini">' +
-        '<button type="button" data-dks="prev">' + esc(T('↩️ 전단계')) + '</button>' +
-        '<button type="button" class="del" data-dks="del">' + esc(T('🗑 삭제')) + '</button>' +
-      '</div>' +
+      photos +
+      '<div class="dks-kno"><i>' + esc(T('수거번호')) + '</i><b>' + esc(d.kno || '—') + '</b></div>' +
+      '<p class="dks-cname">' + esc(d.name || '') + '</p>' +
+      '<div class="dks-cprice"><b>' + esc(ksMoney(d.price)) + '</b><em>' + esc(T('원')) + '</em></div>' +
     '</article>';
   }
-  function ksDispatchHTML() {
+  function ksListHTML() {
     if (!ks.dispatches.length) {
       return '<div class="dks-emptybox"><span class="ico" aria-hidden="true">🥕</span>' +
         '<span class="tx"><b>' + esc(T('출고 대기 없음')) + '</b>' +
-        '<small>' + esc(T('사진 2장 올리면 또 지시서가 만들어져요')) + '</small></span></div>';
+        '<small>' + esc(T('📝 출고지시서 만들기에서 사진 2장을 올려 주세요')) + '</small></span></div>';
     }
-    var html = '<div class="dks-okstrip"><span class="ok" aria-hidden="true">✓</span>' +
-      esc(T('사진 · 품번 · 수거번호 그대로 들어갔어요')) + '</div>';
-    ksGroupByDate(ks.dispatches).forEach(function (g) {
-      html += '<div class="dks-dayhead"><b><span class="dks-cal-ic" aria-hidden="true">' + KS_CAL_SM + '</span>' + esc(T('수거일별')) + '</b>' +
-        '<span>' + esc(T('{d} · {n}건 · {total}원', { d: ksDateLabel(g.key), n: g.list.length, total: ksMoney(ksSumOf(g.list)) })) + '</span></div>';
-      html += g.list.map(ksDocHTML).join('');
-    });
-    return html;
+    return '<div class="dks-list">' + ksSorted(ks.dispatches).map(ksCardHTML).join('') + '</div>';
+  }
+  function ksSalesLinkHTML() {
+    var dn = ks.done.length, sum = ksSumOf(ks.done);
+    return '<button type="button" class="dks-salesrow" data-dks="salesopen">' +
+      '<span aria-hidden="true">✅</span><span>' + esc(T('매출 보기')) + '</span>' +
+      '<b>' + esc(T('{n}건 · {total}원', { n: dn, total: ksMoney(sum) })) + '</b><i aria-hidden="true">›</i></button>';
   }
   function ksDoneHTML() {
-    var done = ks.done;
+    var done = ks.done.slice().sort(function (a, b) { return (Number(b.doneAt) || 0) - (Number(a.doneAt) || 0); });
     var doneSum = ksSumOf(done);
     var sales = ks.sales || ksDefaultSales();
     var monthNum = Number(String(sales.month || ksYmNow()).split('-')[1]) || (new Date().getMonth() + 1);
-    var html = '<article class="dks-sumcard">' +
+    var html = '<div class="dks-saleshead"><button type="button" class="dks-salesback" data-dks="salesback">' + esc(T('← 출고지시서')) + '</button></div>' +
+      '<article class="dks-sumcard">' +
       '<div class="dks-sumh"><span class="dks-ttl">' + esc(T('완료 매출')) + '</span>' +
         '<span class="dks-cnt">' + esc(T('{n}건', { n: done.length })) + '</span>' +
         '<button type="button" class="dks-reset" data-dks="reset">' + esc(T('🗑️ 매출 초기화')) + '</button></div>' +
@@ -365,22 +442,19 @@
     if (!done.length) {
       html += '<div class="dks-emptynote">' + esc(T('완료 내역이 없어요')) + '</div>';
     } else {
-      ksGroupByDate(done).forEach(function (g) {
-        html += '<div class="dks-dayhead"><b><span class="dks-cal-ic" aria-hidden="true">' + KS_CAL_SM + '</span>' + esc(T('수거일별')) + '</b>' +
-          '<span>' + esc(T('{d} · {n}건 · {total}원', { d: ksDateLabel(g.key), n: g.list.length, total: ksMoney(ksSumOf(g.list)) })) + '</span></div>';
-        html += g.list.map(function (d) {
-          return '<article class="dks-drow" data-id="' + esc(d.id) + '">' +
-            '<div class="dks-thumb">' + (d.src ? '<img src="' + esc(d.src) + '" alt="" />' : '') + '</div>' +
-            '<div class="dks-dmain"><b>' + esc(d.name) + '</b>' +
-              '<span>' + esc((d.no ? d.no + ' · ' : '') + (d.kno || '') + ' · ' + ksDateLabel(d.kdate)) + '</span></div>' +
-            '<span class="dks-amt">+' + esc(ksMoney(d.price)) + '<small>' + esc(T('원')) + '</small></span>' +
-          '</article>';
-        }).join('');
-      });
+      html += done.map(function (d) {
+        var pic = ksPic1(d);
+        return '<article class="dks-drow" data-id="' + esc(d.id) + '">' +
+          '<div class="dks-thumb">' + (pic ? '<img src="' + esc(pic) + '" alt="" />' : '') + '</div>' +
+          '<div class="dks-dmain"><b>' + esc(d.name) + '</b>' +
+            '<span>' + esc((d.no ? d.no + ' · ' : '') + (d.kno || '') + ' · ' + ksDateLabel(d.kdate)) + '</span></div>' +
+          '<span class="dks-amt">+' + esc(ksMoney(d.price)) + '<small>' + esc(T('원')) + '</small></span>' +
+        '</article>';
+      }).join('');
     }
     if (done.length > 0 && ks.dispatches.length === 0) {
       html += '<div class="dks-empty"><span class="ico" aria-hidden="true">🎉</span>' +
-        '<b>' + esc(T('출고 완료!')) + '</b><span class="sub">' + esc(T('지시서 · 대기 · 상품 다운 목록이 모두 비워졌어요\n여기엔 오늘 매출만 남습니다')) + '</span></div>';
+        '<b>' + esc(T('출고 완료!')) + '</b><span class="sub">' + esc(T('출고할 지시서가 모두 비었어요\n여기엔 출고한 매출만 남습니다')) + '</span></div>';
     }
     return html;
   }
@@ -388,26 +462,11 @@
     if (!ks.loaded) ksLoad();
     var el = $('viewKship');
     if (!el) return;
-    var n = ks.dispatches.length, dn = ks.done.length;
-    var title, right = '';
-    if (ks.sub === 'done') {
-      title = T('✅ 완료 매출');
-      right = dn ? T('{n}건 · {total}원', { n: dn, total: ksMoney(ksSumOf(ks.done)) }) : '';
-    } else if (ks.form.open) {
-      title = T('🚚 당근 출고');
-      right = T('사진 2장 → 지시서');
-    } else {
-      title = T('📋 출고지시서');
-      right = n ? T('{n}건 · {total}원', { n: n, total: ksMoney(ksSumOf(ks.dispatches)) }) : '';
-    }
-    /* ✅ 매출 화면은 전환 칩이 머리 역할을 한다 (제목·금액이 카드와 겹치지 않게) */
-    if (ks.sub === 'done') {
-      el.innerHTML = ksSwitchHTML() + ksDoneHTML();
-      return;
-    }
-    el.innerHTML = '<div class="dks-sechead"><h2>' + esc(title) + '</h2>' +
-        (right ? '<span class="right">' + esc(right) + '</span>' : '') + '</div>' +
-      ksFormHTML() + ksSwitchHTML() + ksDispatchHTML();
+    var html = ksTopHTML();
+    if (ks.sub === 'sales') html += ksDoneHTML();
+    else if (ks.sub === 'make') html += ksFormHTML();
+    else html += ksBulkHTML() + ksListHTML() + ksSalesLinkHTML();
+    if (el.innerHTML !== html) el.innerHTML = html;
   }
 
   /* ── 사진 2장(① 상품 사진 · ② 수거 정보) → AI 5칸 추출 ── */
@@ -425,7 +484,7 @@
     for (var k = 0; k < take.length; k++) {
       try { f.photos[empties[k]] = await fileToDataURL(take[k], 1024); } catch (e) {}
     }
-    f.open = true;
+    ks.sub = 'make';
     ksSave();
     if (state.tab === 'kship') renderKs(true);
     if (f.photos.filter(Boolean).length) ksExtract();
@@ -489,45 +548,24 @@
     return loadImage(src).then(function (img) { return shrinkToBlob(img, maxSide, q); })
       .then(function (b) { return b ? blobToDataURL(b) : ''; }).catch(function () { return ''; });
   }
-
-  /* ── 📤 카톡으로 보내기 (지시서 글 + 1번 상품 사진) ── */
-  function ksSheetText(d) {
-    var lines = [];
-    lines.push('[' + T('출고지시서') + '] ' + ksDateLabel(d.kdate));
-    if (d.no) lines.push(T('품번') + ': ' + d.no);
-    if (d.name) lines.push(d.name);
-    if (Number(d.price)) lines.push(T('판매금액') + ': ' + ksMoney(d.price) + T('원'));
-    if (d.kno) lines.push(T('수거번호') + ': ' + d.kno);
-    return lines.join('\n');
-  }
-  function ksKakao(id) {
-    var d = null;
-    ks.dispatches.forEach(function (r) { if (r.id === id) d = r; });
-    if (!d) return;
-    var txt = ksSheetText(d);
-    var files = [];
-    try {
-      if (d.src && typeof dataUrlToBlob === 'function' && window.File) {
-        var blob = dataUrlToBlob(d.src);
-        if (blob) files = [new File([blob], String(d.no || 'sheet').replace(/[^\w-]/g, '') + '_' + String(d.kdate || '').replace('/', '') + '.jpg', { type: 'image/jpeg' })];
-      }
-    } catch (e) { files = []; }
-    if (navigator.share) {
-      var can = true;
-      if (files.length && navigator.canShare) { try { can = navigator.canShare({ files: files }); } catch (e) { can = false; } }
-      if (can) {
-        try {
-          navigator.share(files.length ? { files: files, text: txt } : { text: txt }).then(function () {}, function () {
-            copyText(txt, '지시서 글을 복사했어요 · 카톡에 붙여넣기');
-          });
-          return;
-        } catch (e) {}
-      }
-    }
-    copyText(txt, '지시서 글을 복사했어요 · 카톡에 붙여넣기');
+  /* 지시서 사진 크게 보기 — 앱 공용 크게 보기 상자(◀ ▶ · 저장)를 그대로 쓴다 */
+  function ksZoom(d, idx) {
+    var pics = ksPicsOf(d);
+    if (!pics.length) { toast('사진이 없어요'); return; }
+    var i = Math.max(0, Math.min(Number(idx) || 0, pics.length - 1));
+    zoomState.x = { no: d.no || 'sheet', ths: pics };
+    zoomState.i = i;
+    zoomState.saved = {};
+    zoomState.rows = [];
+    zoomState.names = pics.map(function (p, k) {
+      return String(d.no || 'sheet').replace(/[^\w-]/g, '') + '_' + (k + 1) + '_' + shareTimeStamp() + '.jpg';
+    });
+    shareZoomPaint();
+    $('zoomBox').classList.add('on');
+    syncLock();
   }
 
-  /* ── 📋 출고지시서 만들기 · 전단계 · 출고 완료 · 삭제 · 비우기 · 매출 초기화 ── */
+  /* ── 📋 출고지시서 만들기 ── */
   async function ksCreateDispatch() {
     var f = ks.form;
     var kno = String(f.kno || '').trim();
@@ -542,93 +580,124 @@
     if (!price) { toast('판매 금액을 적어 주세요'); ksFocus('ksPrice'); return; }
     var itemId = ksMatchShareId(name, no);
     if (!no) no = ksItemNo(itemId) || ksTakeNo();
-    var src = '';
-    if (f.photos[0]) src = await ksShrink(f.photos[0], 480, 0.72);
+    /* 사진 2장 모두 저장 — ① 상품 사진(img) ② 수거 정보(img2) */
+    var img = '';
+    if (f.photos[0]) img = await ksShrink(f.photos[0], 480, 0.72);
+    var img2 = '';
+    if (f.photos[1]) img2 = await ksShrink(f.photos[1], 480, 0.72);
     var now = Date.now();
     var rec = {
       id: 'd' + now.toString(36) + Math.random().toString(36).slice(2, 6),
-      no: no, src: src, name: name, price: price, kno: kno, kdate: kdate,
+      no: no, img: img, img2: img2, src: '', name: name, price: price, kno: kno, kdate: kdate,
       itemId: itemId, createdAt: now, updatedAt: now, _pending: true
     };
     ks.dispatches.push(rec);
-    ks.form = { open: false, photos: [], no: '', kdate: '', kno: '', name: '', price: '', ai: 'idle' };
+    ks.form = { photos: [], no: '', kdate: '', kno: '', name: '', price: '', ai: 'idle' };
     ks.sub = 'list';
     ksSave();
     ksPushDoc('dispatches', rec);
     renderKs(true);
     toast('📋 출고지시서에 넣었어요');
   }
-  function ksPrev(id) {
-    var idx = -1;
-    for (var i = 0; i < ks.dispatches.length; i++) if (ks.dispatches[i].id === id) { idx = i; break; }
-    if (idx < 0) return;
-    var d = ks.dispatches[idx];
-    ks.dispatches.splice(idx, 1);
-    ks.dead['dispatches:' + id] = Date.now();
-    ksDeleteDoc('dispatches', id);
-    ks.form = {
-      open: true, photos: d.src ? [d.src] : [], name: d.name || '', price: String(d.price || ''),
-      kno: d.kno || '', kdate: d.kdate || '', no: d.no || '', ai: 'idle'
+
+  /* ── ✅ 출고완료(일괄) · ↩️ 복구 · 🗑 삭제 ── */
+  function ksRecSnap(d) {
+    return {
+      id: d.id, no: d.no || '', img: ksPic1(d), img2: ksPic2(d), src: d.src || '',
+      name: d.name || '', price: Number(d.price) || 0, kno: d.kno || '', kdate: d.kdate || '',
+      itemId: d.itemId || '', createdAt: Number(d.createdAt) || 0, updatedAt: Number(d.updatedAt) || 0
     };
-    ksSave();
-    renderKs(true);
-    toast('등록 화면으로 되돌렸어요');
   }
-  function ksDeleteRow(id) {
-    var idx = -1;
-    for (var i = 0; i < ks.dispatches.length; i++) if (ks.dispatches[i].id === id) { idx = i; break; }
-    if (idx < 0) return;
-    ks.dispatches.splice(idx, 1);
-    ks.dead['dispatches:' + id] = Date.now();
-    ksDeleteDoc('dispatches', id);
-    ksSave();
-    renderKs(true);
-    toast('삭제했어요');
+  function ksPushUndo(act) {
+    act.at = Date.now();
+    ks.undo.push(act);
+    if (ks.undo.length > 10) ks.undo.shift();
   }
-  function ksDropShare(id) {
-    if (!id || share.mode !== 'live' || !sync.fs) return;
-    try {
-      sync.fs.getDocs(sharePhotoColRef(id)).then(function (qs) {
-        var ops = []; qs.forEach(function (doc) { ops.push(sync.fs.deleteDoc(doc.ref)); });
-        return Promise.all(ops);
-      }).then(function () { return sync.fs.deleteDoc(shareDocRef(id)); }).then(function () {
-        delete share.photos[id]; delete share.rows[id]; delete sharePick[id]; share.sig = '';
-        if (state.tab === 'share') renderShare(true);
-      }, function () {});
-    } catch (e) {}
-  }
-  function ksComplete(id) {
-    var idx = -1;
-    for (var i = 0; i < ks.dispatches.length; i++) if (ks.dispatches[i].id === id) { idx = i; break; }
-    if (idx < 0) return;
-    var d = ks.dispatches[idx];
-    ks.dispatches.splice(idx, 1);
-    ks.dead['dispatches:' + id] = Date.now();
-    ksDeleteDoc('dispatches', id);
+  function ksBulkDone() {
+    var ids = Object.keys(ks.sel).filter(function (id) { return !!ks.sel[id]; });
+    var recs = ks.dispatches.filter(function (r) { return ids.indexOf(r.id) >= 0; });
+    if (!recs.length) { toast('출고할 지시서를 체크해 주세요'); return; }
     var now = Date.now();
-    var rec = {
-      id: d.id, no: d.no, src: d.src, name: d.name, price: Number(d.price) || 0, kno: d.kno, kdate: d.kdate,
-      itemId: d.itemId || '', doneAt: now, updatedAt: now, _pending: true
-    };
-    ks.done.push(rec);
-    ksPushDoc('done', rec);
     var s = ks.sales || ksDefaultSales();
+    var salesBefore = { month: s.month, monthTotal: Number(s.monthTotal) || 0, total: Number(s.total) || 0, count: Number(s.count) || 0 };
     var ym = ksYmNow();
     if (s.month !== ym) { s.month = ym; s.monthTotal = 0; }
-    s.monthTotal = (Number(s.monthTotal) || 0) + (Number(d.price) || 0);
-    s.total = (Number(s.total) || 0) + (Number(d.price) || 0);
-    s.count = (Number(s.count) || 0) + 1;
+    recs.forEach(function (d) {
+      ks.dispatches = ks.dispatches.filter(function (r) { return r.id !== d.id; });
+      ks.dead['dispatches:' + d.id] = now;
+      ksDeleteDoc('dispatches', d.id);
+      var rec = Object.assign(ksRecSnap(d), { doneAt: now, updatedAt: now, _pending: true });
+      ks.done = ks.done.filter(function (r) { return r.id !== d.id; }).concat([rec]);
+      ksPushDoc('done', rec);
+      s.monthTotal = (Number(s.monthTotal) || 0) + (Number(d.price) || 0);
+      s.total = (Number(s.total) || 0) + (Number(d.price) || 0);
+      s.count = (Number(s.count) || 0) + 1;
+    });
     s.updatedAt = now; s._pending = true;
     ks.sales = s;
     ksPushSales();
-    /* 연결된 2번(상품 다운) 상품이 있으면 함께 비운다 */
-    ksDropShare(d.itemId || ksMatchShareId(d.name, d.no));
-    if (!ks.dispatches.length) ks.sub = 'done';
+    ksPushUndo({ kind: 'complete', items: recs.map(ksRecSnap), salesBefore: salesBefore });
+    ks.sel = {};
     ksSave();
     renderKs(true);
-    toast('✅ 출고 완료! 매출에 더했어요');
+    toast('✅ {n}건 출고 완료 · 매출에 더했어요', { n: recs.length });
+  }
+  function ksDeleteOne(id) {
+    var idx = -1;
+    for (var i = 0; i < ks.dispatches.length; i++) if (ks.dispatches[i].id === id) { idx = i; break; }
+    if (idx < 0) return;
+    var d = ks.dispatches[idx];
+    var snap = ksRecSnap(d);
+    var now = Date.now();
+    ks.dispatches.splice(idx, 1);
+    delete ks.sel[id];
+    ks.dead['dispatches:' + id] = now;
+    ksDeleteDoc('dispatches', id);
+    ksPushUndo({ kind: 'delete', items: [snap] });
+    ksSave();
+    renderKs(true);
+    toast('지시서를 지웠어요 · ↩️ 복구로 되돌릴 수 있어요');
+  }
+  function ksUndo() {
+    var act = ks.undo.pop();
+    if (!act) { toast('복구할 내역이 없어요'); return; }
+    var now = Date.now();
+    var n = 0;
+    if (act.kind === 'complete') {
+      act.items.forEach(function (it) {
+        ks.done = ks.done.filter(function (r) { return r.id !== it.id; });
+        ks.dead['done:' + it.id] = now;
+        delete ks.dead['dispatches:' + it.id];      /* 되살리는 지시서 — 방금 지움 표시를 풀어야 늦은 스냅샷에 안 지워진다 */
+        ksDeleteDoc('done', it.id);
+        var rec = Object.assign({}, it, { updatedAt: now, _pending: true });
+        if (!ks.dispatches.some(function (r) { return r.id === rec.id; })) ks.dispatches.push(rec);
+        ksPushDoc('dispatches', rec);
+        n++;
+      });
+      var s = ks.sales || ksDefaultSales();
+      s.month = act.salesBefore.month;
+      s.monthTotal = act.salesBefore.monthTotal;
+      s.total = act.salesBefore.total;
+      s.count = act.salesBefore.count;
+      s.updatedAt = now; s._pending = true;
+      ks.sales = s;
+      ksPushSales();
+    } else if (act.kind === 'delete') {
+      act.items.forEach(function (it) {
+        delete ks.dead['dispatches:' + it.id];
+        var rec = Object.assign({}, it, { updatedAt: now, _pending: true });
+        if (!ks.dispatches.some(function (r) { return r.id === rec.id; })) ks.dispatches.push(rec);
+        ksPushDoc('dispatches', rec);
+        n++;
+      });
+    }
+    ksSave();
+    renderKs(true);
+    toast('↩️ {n}건 되돌렸어요', { n: n });
   }
   function ksClearDone() {
+    if (!ks.done.length) return;
+    if (!window.confirm(T('완료 내역 {n}건을 비울까요? 매출 합계는 그대로 남아요', { n: ks.done.length }))) return;
     var list = ks.done.slice();
     var now = Date.now();
     list.forEach(function (d) { ks.dead['done:' + d.id] = now; ksDeleteDoc('done', d.id); });
@@ -638,6 +707,7 @@
     toast('완료 내역을 비웠어요');
   }
   function ksResetSales() {
+    if (!window.confirm(T('매출 합계를 0으로 되돌릴까요?'))) return;
     var s = ksDefaultSales();
     s.updatedAt = Date.now(); s._pending = true;
     ks.sales = s;
@@ -657,7 +727,20 @@
       var act = el.getAttribute('data-dks');
       var card = el.closest('[data-id]');
       var id = card ? card.getAttribute('data-id') : '';
-      if (act === 'toggle') { ks.form.open = true; ksSave(); renderKs(true); return; }
+      if (act === 'sub') { ks.sub = el.getAttribute('data-v') || 'make'; ksSave(); renderKs(true); window.scrollTo({ top: 0, behavior: 'auto' }); return; }
+      if (act === 'selall') { ksSelAll(); return; }
+      if (act === 'ck') { ksSelToggle(id); return; }
+      if (act === 'bulkdone') { ksBulkDone(); return; }
+      if (act === 'undo') { ksUndo(); return; }
+      if (act === 'del') { ksDeleteOne(id); return; }
+      if (act === 'zoom') {
+        var d = null;
+        ks.dispatches.forEach(function (r) { if (r.id === id) d = r; });
+        if (d) ksZoom(d, Number(el.getAttribute('data-i')) || 0);
+        return;
+      }
+      if (act === 'salesopen') { ks.sub = 'sales'; ksSave(); renderKs(true); window.scrollTo({ top: 0, behavior: 'auto' }); return; }
+      if (act === 'salesback') { ks.sub = 'list'; ksSave(); renderKs(true); window.scrollTo({ top: 0, behavior: 'auto' }); return; }
       if (act === 'pick') {
         ks.pick = Number(el.getAttribute('data-i')) || 0;
         var kf = $('ksFile'); if (kf) { kf.value = ''; kf.click(); }
@@ -671,12 +754,7 @@
         try { if (dp.showPicker) dp.showPicker(); else dp.click(); } catch (err) { try { dp.focus(); dp.click(); } catch (e2) {} }
         return;
       }
-      if (act === 'sub') { ks.sub = el.getAttribute('data-v') || 'list'; ksSave(); renderKs(true); return; }
       if (act === 'submit') { ksCreateDispatch(); return; }
-      if (act === 'kakao') { ksKakao(id); return; }
-      if (act === 'prev') { ksPrev(id); return; }
-      if (act === 'done') { ksComplete(id); return; }
-      if (act === 'del') { ksDeleteRow(id); return; }
       if (act === 'clear') { ksClearDone(); return; }
       if (act === 'reset') { ksResetSales(); return; }
     });

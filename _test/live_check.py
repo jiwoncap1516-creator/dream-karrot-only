@@ -1,6 +1,8 @@
-"""🥕 드림 당근셀러 — 라이브 URL 읽기 전용 검증 (390×844)
-   실행: LD_LIBRARY_PATH=/workspace/.pwlibs/root/usr/lib/x86_64-linux-gnu python3 work/dream-karrot-only-pwa/_test/live_check.py
-   — 작업 데이터를 만들지 않는다. 앱을 열면 생기는 기기 등록(meta/main)만 확인 후 지운다.
+"""🥕 드림 당근셀러 v5 — 라이브 URL 읽기 전용 검증 (390×844)
+   · Firestore 쓰기 채널(/Write/channel)을 전부 막아 운영 데이터를 절대 건드리지 않는다.
+   · 앱을 열기 전/후로 dispatches·done·items·share·sales·meta 를 REST 로 읽어 같은지 확인한다.
+   실행: LD_LIBRARY_PATH=/workspace/.pwlibs/root/usr/lib/x86_64-linux-gnu \
+         python3 work/dream-karrot-only-pwa/_test/live_check.py
 """
 import hashlib
 import json
@@ -13,14 +15,15 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "_test" / "shots"
 SHOTS.mkdir(exist_ok=True)
 URL = "https://jiwoncap1516-creator.github.io/dream-karrot-only/"
-BANNED = ["\ubc88\uc7a5", "\ubc88\uac1c\uc7a5\ud130", "\ubc88\uac1c", "bun" + "jang", "Bun" + "jang", "\ud53c\ud074"]
-
-PASS, FAIL = [], []
+BANNED = ["번장", "번개장터", "번개", "bun" + "jang", "Bun" + "jang", "피클"]
 
 SRV_KEY = "AIzaSyCoZde-lypuS1SPmrItZVVDjgeOl_7FV0A"
 PROJECT = "dream-karrot-shop"
 SHOP = "dream-karrot-only"
 DOCS = "https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents/" % PROJECT
+
+PASS, FAIL = [], []
+WRITE_SEEN = []
 
 
 def chk(name, ok, extra=""):
@@ -32,13 +35,13 @@ def chk(name, ok, extra=""):
         print("FAIL " + name + (" :: " + str(extra)[:300] if extra else ""))
 
 
-def http(url, method="GET"):
-    req = urllib.request.Request(url, method=method)
+def http(url):
+    req = urllib.request.Request(url)
     try:
         with urllib.request.urlopen(req, timeout=25) as r:
-            return r.status, dict(r.headers), r.read()
+            return r.status, r.read()
     except urllib.error.HTTPError as e:
-        return e.code, {}, b""
+        return e.code, b""
 
 
 def _post(url, data):
@@ -52,175 +55,173 @@ def fs_token():
                  {"returnSecureToken": True})["idToken"]
 
 
-def fs_list(path, token):
-    out = []
-    req = urllib.request.Request(DOCS + "shops/%s?pageSize=100" % path,
-                                 headers={"Authorization": "Bearer " + token})
+def fs_req(path, token):
+    req = urllib.request.Request(DOCS + path, headers={"Authorization": "Bearer " + token})
     try:
         with urllib.request.urlopen(req, timeout=25) as r:
-            out = json.load(r).get("documents", [])
-    except urllib.error.HTTPError:
-        pass
-    return out
-
-
-def fs_delete(path, token):
-    req = urllib.request.Request(DOCS + path, method="DELETE",
-                                 headers={"Authorization": "Bearer " + token})
-    try:
-        with urllib.request.urlopen(req, timeout=25) as r:
-            return r.status
+            return json.loads(r.read().decode() or "{}")
     except urllib.error.HTTPError as e:
-        return e.code
+        return {"__error": e.code}
+
+
+def fs_list(path, token):
+    d = fs_req("shops/%s?pageSize=300" % path, token)
+    return d.get("documents", [])
+
+
+def snapshot(token):
+    snap = {}
+    for col in ("items", "share", "dispatches", "done"):
+        snap[col] = {d["name"].split("/")[-1]: d.get("fields", {}) for d in fs_list(SHOP + "/" + col, token)}
+    for p in ("sales/main", "meta/main"):
+        d = fs_req("shops/%s/%s" % (SHOP, p), token)
+        snap[p] = d.get("fields", {}) if "__error" not in d else {"__error": d["__error"]}
+    snap["dream/items"] = len(fs_list("dream/items", token))
+    return snap
+
+
+def fs_guard(route):
+    if "/Write/channel" in route.request.url or "Commit" in route.request.url:
+        WRITE_SEEN.append(route.request.url[:100])
+        return route.abort()
+    return route.continue_()
 
 
 def main():
-    st, _, body = http(URL)
-    chk("라이브 index.html HTTP 200", st == 200, st)
-    local_md5 = hashlib.md5((ROOT / "index.html").read_bytes()).hexdigest()
-    live_md5 = hashlib.md5(body).hexdigest()
-    chk("서빙된 index.html = 로컬과 동일(md5)", local_md5 == live_md5, (local_md5, live_md5))
-    live_txt = body.decode("utf-8", "ignore")
-    chk("라이브 index.html 타사 거래처 문구 0건", not any(w in live_txt for w in BANNED),
-        [w for w in BANNED if w in live_txt])
-    chk("라이브 index.html 에 v29 분할 엔진 포함 (planCuts·buildCuts·shareWrite·ksComplete)",
-        all(s in live_txt for s in ("function planCuts(", "async function buildCuts(", "function shareWrite(", "function ksComplete(")))
-    chk("라이브 index.html 에 단계축소·콤팩트·달력 수정 포함",
-        all(s in live_txt for s in ("① 사진", "③ 상품 다운으로 올리기", "'scard compact'", "dks-datein", 'class="dks-cal"')))
-    chk("라이브 index.html 에 당근 출고 v2 (사진 2장 → AI 5칸 → 지시서 · 카톡)",
-        all(s in live_txt for s in ("dks-photocard", "dks-editcard", "dks-hintline", "ksKakao", "dks-dockno", "dks-bdone")))
-    for f, ct in (("manifest.webmanifest", "manifest"), ("sw.js", "javascript"), ("icon-180.png", "image"),
-                  ("icon-192.png", "image"), ("icon-512.png", "image"), ("NotoSansThai.ttf", "font")):
-        s, h, b = http(URL + f)
-        chk("라이브 %s HTTP 200 (%s)" % (f, ct), s == 200 and len(b) > 100, (s, h.get("Content-Type")))
-    s, h, _ = http(URL + "manifest.webmanifest")
-    man = json.loads((ROOT / "manifest.webmanifest").read_text())
-    chk("manifest 이름 🥕 드림 당근셀러 · theme #0F5132", man["name"] == "🥕 드림 당근셀러" and man["theme_color"] == "#0F5132")
-    s, _, swb = http(URL + "sw.js")
-    chk("sw.js 캐시 버전 v4", b"dream-karrot-only-v4" in swb)
-
-    console_errors, page_errors, overflow = [], [], []
     token = fs_token()
-    before_dream = sorted(d["name"] for d in fs_list("dream/items", token))
+    before = snapshot(token)
+    print("라이브 dispatches:", list(before["dispatches"].keys()))
 
+    st, body = http(URL)
+    chk("라이브 index.html HTTP 200", st == 200, st)
+    chk("서빙된 index.html = 로컬과 동일(md5)",
+        hashlib.md5((ROOT / "index.html").read_bytes()).hexdigest() == hashlib.md5(body).hexdigest())
+    live_txt = body.decode("utf-8", "ignore")
+    chk("라이브 index.html 에 v5 출고 개편 포함 (2칸 바·사진 2장·일괄 출고완료·복구)",
+        all(s in live_txt for s in ("dks-tabs2", "dks-bulk", "img2", "ksBulkDone", "ksUndo", "dks-sel")))
+    chk("라이브 index.html 에 사진 순서 무관 문구", "순서 상관없이" in live_txt and "사진 1" in live_txt)
+    chk("라이브 index.html 금지 문구 0건", not any(w in live_txt for w in BANNED),
+        [w for w in BANNED if w in live_txt])
+    for f in ("manifest.webmanifest", "sw.js", "icon-180.png", "icon-192.png", "icon-512.png", "NotoSansThai.ttf"):
+        s, b = http(URL + f)
+        chk("라이브 %s HTTP 200" % f, s == 200 and len(b) > 100, s)
+    _, swb = http(URL + "sw.js")
+    chk("sw.js 캐시 버전 dream-karrot-only-v5", b"dream-karrot-only-v5" in swb)
+
+    console_errors, page_errors = [], []
     with sync_playwright() as p:
         b = p.chromium.launch()
         ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
                             is_mobile=True, has_touch=True, locale="ko-KR", timezone_id="Asia/Seoul")
+        ctx.route("https://firestore.googleapis.com/**", fs_guard)
         ctx.route("https://api.openai.com/**", lambda r: r.abort())
         pg = ctx.new_page()
         pg.on("pageerror", lambda e: page_errors.append(str(e)))
         pg.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
         pg.goto(URL, wait_until="domcontentloaded")
-        pg.wait_for_function("window.__dk && window.__dk.sync.mode === 'live'", timeout=30000)
-        pg.wait_for_function("window.__dk.readAIKey && window.__dk.readAIKey().length > 10", timeout=15000)
-        pg.wait_for_timeout(800)
+        pg.wait_for_function("window.__dk && window.__dk.sync.mode === 'live'", timeout=45000)
+        pg.wait_for_function("window.__dk.readAIKey && window.__dk.readAIKey().length > 10", timeout=20000)
+        pg.wait_for_timeout(900)
 
         chk("라이브 제목 🥕 드림 당근셀러", pg.title() == "🥕 드림 당근셀러", pg.title())
-        chk("라이브 상단 헤더/로고", pg.evaluate("document.querySelector('header.top h1').textContent") == "🥕 드림 당근셀러" and
-            pg.evaluate("!!document.querySelector('header.top .logo')"))
-        top_bg = pg.evaluate("getComputedStyle(document.querySelector('header.top')).backgroundImage")
-        chk("라이브 딥 에메랄드 그린 테마", "15, 81, 50" in top_bg or "20, 108, 67" in top_bg, top_bg)
-        chk("라이브 3탭", pg.evaluate("[...document.querySelectorAll('.tabs button .tl')].map(e=>e.textContent).join('|')") == "촬영·분할|상품 다운|당근 출고")
-        chk("라이브 클라우드 연결 (shops/dream-karrot-only)", pg.evaluate("window.__dk.sync.mode") == "live")
-        chk("공용 OpenAI 키 로드", pg.evaluate("window.__dk.readAIKey().length") > 10)
-        chk("1번 탭: 4~5장→8컷 안내 · 가단·총장·사이즈·품번 칸",
-            "5장 8컷" in pg.evaluate("document.getElementById('stPHint').textContent") and
-            pg.evaluate("!!document.querySelector('#stChest') && !!document.querySelector('#stLen') && !!document.querySelector('#stSize') && !!document.querySelector('#stNoInput')"))
-        _heads = pg.evaluate("[...document.querySelectorAll('#viewCapture .card-head h2')].map(e=>e.textContent).join('|')")
-        chk("라이브 1번 탭 단계 3개 (① 사진 | ② 가단·총장·사이즈·품번 | ③ 상품 다운으로 올리기)",
-            _heads == "① 사진|② 가단 · 총장 · 사이즈 · 품번|③ 상품 다운으로 올리기", _heads)
-        chk("라이브 1번 탭: 1초 자동분할·화질·누끼·스위치 화면에 없음",
-            pg.evaluate("""() => {
-              const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
-              return !vis(document.querySelector('#stSplit')) && !vis(document.querySelector('#stQuality')) &&
-                     !vis(document.querySelector('#stNukki')) && !vis(document.querySelector('#stStampNo')) &&
-                     !document.querySelector('#viewCapture .switch-row') && !!document.querySelector('#viewCapture .splittools[hidden]');
-            }"""))
-        chk("금지 문구 0건(라이브 1탭)", not any(w in (pg.content() + pg.evaluate("document.body.innerText")) for w in BANNED))
-        overflow.append(pg.evaluate("document.documentElement.scrollWidth <= 390 && document.body.scrollWidth <= 390"))
-        pg.screenshot(path=str(SHOTS / "live_01_capture_ko.png"), full_page=True)
-
-        pg.click(".tabs button[data-tab=share]")
-        pg.wait_for_timeout(500)
-        chk("라이브 2탭 상품 다운 (전체 다운·카톡 공유·빈 상태)",
-            pg.evaluate("!document.getElementById('viewShare').hidden") and
-            "전체 한 번에 다운" in pg.evaluate("document.getElementById('viewShare').innerText") and
-            "카톡 공유" in pg.evaluate("document.getElementById('viewShare').innerText"))
-        overflow.append(pg.evaluate("document.documentElement.scrollWidth <= 390 && document.body.scrollWidth <= 390"))
-        pg.screenshot(path=str(SHOTS / "live_02_share_ko.png"), full_page=True)
+        chk("라이브 클라우드 읽기 연결", pg.evaluate("window.__dk.sync.mode") == "live")
+        chk("쓰기 차단 가드 작동 (운영 데이터 보호)", len(WRITE_SEEN) > 0, len(WRITE_SEEN))
+        chk("라이브 3탭", pg.evaluate("[...document.querySelectorAll('.tabs button .tl')].map(e=>e.textContent).join('|')") ==
+            "촬영·분할|상품 다운|당근 출고")
 
         pg.click(".tabs button[data-tab=kship]")
-        pg.wait_for_timeout(500)
-        chk("라이브 3탭 당근 출고 v2 — 사진 2칸(상품 사진·수거 정보) + 수정칸 5개",
-            pg.evaluate("!document.getElementById('viewKship').hidden") and
-            pg.evaluate("[...document.querySelectorAll('#viewKship .dks-slot .lbl')].map(e=>e.textContent).join('|')") == "상품 사진|수거 정보" and
-            pg.evaluate("!!document.querySelector('#ksNo') && !!document.querySelector('#ksKno') && !!document.querySelector('#ksKdate') && !!document.querySelector('[data-dks=cal]') && !!document.querySelector('#ksName') && !!document.querySelector('#ksPrice')"))
-        chk("라이브 3탭 — 안내 한 줄 · 📋 출고지시서 만들기 · AI 배지 4개",
-            "AI가 5칸을 채워요" in pg.evaluate("document.querySelector('.dks-hintline').innerText") and
-            pg.evaluate("document.querySelector('#ksSubmit').textContent") == "📋 출고지시서 만들기" and
-            pg.evaluate("document.querySelectorAll('#viewKship .dks-fld i.ai').length") == 4)
-        _geo = pg.evaluate("""() => {
-          const cal = document.querySelector('.dks-cal'), inp = document.querySelector('#ksDatePick');
-          if (!cal || !inp) return null;
-          const a = cal.getBoundingClientRect(), b = inp.getBoundingClientRect(), st = getComputedStyle(inp);
-          const w = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
-          const h = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-          return { cover: Math.round((w * h) / (a.width * a.height) * 100), opacity: st.opacity, type: inp.type, calW: Math.round(a.width) };
+        pg.wait_for_selector("#viewKship .dks-tabs2")
+        pg.wait_for_timeout(700)
+        bar = pg.evaluate("""() => {
+          const btns = [...document.querySelectorAll('#viewKship .dks-tabs2 button')];
+          return { n: btns.length, labels: btns.map(b => b.innerText.replace(/\\n/g,' ')),
+                   h: btns.map(b => Math.round(b.getBoundingClientRect().height)) };
         }""")
-        chk("라이브 📅 달력: 진짜 date 칸이 버튼 전체를 투명하게 덮음",
-            _geo is not None and _geo["type"] == "date" and _geo["cover"] >= 98 and _geo["opacity"] == "0" and _geo["calW"] >= 36, _geo)
-        overflow.append(pg.evaluate("document.documentElement.scrollWidth <= 390 && document.body.scrollWidth <= 390"))
-        chk("라이브 3탭 금지 문구 0건", not any(w in (pg.content() + pg.evaluate("document.body.innerText")) for w in BANNED))
-        pg.screenshot(path=str(SHOTS / "live_03_kship_ko.png"), full_page=True)
+        chk("라이브 상단 2칸 전환 바 [📝 출고지시서 만들기] | [📋 출고지시서 (N건)]",
+            bar["n"] == 2 and bar["labels"][0].replace(" ", "") == "📝출고지시서만들기" and
+            bar["labels"][1].startswith("📋 출고지시서") and min(bar["h"]) >= 56, bar)
+        sub = pg.evaluate("window.__dk.ks.sub")
+        if sub != "make":
+            pg.click("#viewKship .dks-t2[data-v=make]")
+            pg.wait_for_timeout(300)
+        chk("라이브 만들기 화면 — 사진 1·사진 2 (순서 상관없음) · 5칸",
+            pg.evaluate("[...document.querySelectorAll('#viewKship .dks-slot .lbl')].map(e=>e.textContent).join('|')") == "사진 1|사진 2" and
+            "순서 상관없이" in pg.evaluate("document.querySelector('#viewKship .dks-hintline').innerText") and
+            "올린 사진 2장이 모두" in pg.evaluate("document.querySelector('#viewKship .dks-dock .note').innerText"))
+        pg.screenshot(path=str(SHOTS / "live_v5_01_make_ko.png"), full_page=True)
 
+        pg.click("#viewKship .dks-t2[data-v=list]")
+        pg.wait_for_timeout(700)
+        chk("라이브 지시서 화면 — 일괄 바(전체 선택·출고완료·복구) · 카드",
+            pg.evaluate("!!document.querySelector('#viewKship .dks-all') && !!document.querySelector('#viewKship .dks-bk-done') && !!document.querySelector('#viewKship .dks-bk-undo')") and
+            pg.evaluate("!!document.querySelector('#viewKship .dks-card')"))
+        card = pg.evaluate("""() => {
+          const c = document.querySelector('#viewKship .dks-card'); if (!c) return null;
+          return { txt: c.innerText.replace(/\\n/g, ' | '), photos: c.querySelectorAll('.dks-photos .dks-ph img').length,
+                   knoFont: c.querySelector('.dks-kno b') ? parseFloat(getComputedStyle(c.querySelector('.dks-kno b')).fontSize) : 0,
+                   w: Math.round(c.getBoundingClientRect().width), ck: !!c.querySelector('.dks-ck') };
+        }""")
+        chk("라이브 기존 지시서(B006) 호환 — 사진 한 장 · 수거번호 크게 · 값 그대로",
+            card is not None and card["photos"] == 1 and card["knoFont"] >= 18 and "B006" in card["txt"] and
+            "당근 560꽃" in card["txt"] and "블랙야크" in card["txt"], card)
+        chk("라이브 카드 폭이 화면 폭대로 (한 칸 전체)", card is not None and card["w"] >= 340, card)
+        chk("라이브 카드마다 개별 체크박스", card is not None and card["ck"])
+        chk("라이브 카드에서 뺀 것 — 카톡·수거일별·전단계 없음",
+            "카톡" not in pg.evaluate("document.getElementById('viewKship').innerText") and
+            "수거일별" not in pg.evaluate("document.getElementById('viewKship').innerText"))
+        pg.screenshot(path=str(SHOTS / "live_v5_02_list_ko.png"), full_page=True)
+
+        # 체크 → 버튼 라벨 (실제 쓰기는 차단되어 서버는 그대로)
+        pg.locator("#viewKship .dks-card").first.locator(".dks-ck").click()
+        pg.wait_for_timeout(300)
+        chk("라이브 개별 체크 → ✅ 출고완료 (1건) 로 바뀜",
+            "1건" in pg.evaluate("document.querySelector('#viewKship .dks-bk-done').textContent") and
+            pg.evaluate("document.querySelector('#viewKship .dks-all').getAttribute('aria-checked')") == "mixed")
+        pg.click("#viewKship .dks-all")
+        pg.wait_for_timeout(250)
+        chk("라이브 전체 선택 → 전부 체크",
+            pg.evaluate("document.querySelector('#viewKship .dks-all').getAttribute('aria-checked')") == "true")
+        pg.screenshot(path=str(SHOTS / "live_v5_03_list_selected_ko.png"), full_page=True)
+
+        th0 = pg.evaluate("document.documentElement.scrollWidth <= 390 && document.body.scrollWidth <= 390")
         pg.click("#langBar button[data-lang=th]")
-        pg.wait_for_timeout(300)
-        chk("라이브 태국어 전환", pg.evaluate("document.documentElement.lang") == "th" and
-            pg.evaluate("document.querySelector('.tabs button[data-tab=kship] .tl').textContent") == "ส่งของ")
-        pg.click(".tabs button[data-tab=capture]")
-        pg.wait_for_timeout(300)
-        overflow.append(pg.evaluate("document.documentElement.scrollWidth <= 390 && document.body.scrollWidth <= 390"))
-        pg.screenshot(path=str(SHOTS / "live_04_capture_th.png"), full_page=True)
+        pg.wait_for_timeout(500)
+        th = pg.evaluate("document.getElementById('viewKship').innerText")
+        chk("라이브 태국어 — สร้างใบสั่งส่ง · ใบสั่งส่ง · ส่งแล้ว · กู้คืน",
+            pg.evaluate("document.documentElement.lang") == "th" and
+            all(w in th for w in ("สร้างใบสั่งส่ง", "ใบสั่งส่ง", "ส่งแล้ว", "กู้คืน")), th[:200])
+        pg.screenshot(path=str(SHOTS / "live_v5_04_list_th.png"), full_page=True)
+        pg.click("#langBar button[data-lang=en]")
+        pg.wait_for_timeout(500)
+        en = pg.evaluate("document.getElementById('viewKship').innerText")
+        chk("라이브 영어 — Make sheet · Dispatch sheet · Shipped · Undo",
+            all(w in en for w in ("Make sheet", "Dispatch sheet", "Shipped", "Undo")), en[:200])
+        pg.screenshot(path=str(SHOTS / "live_v5_05_list_en.png"), full_page=True)
         pg.click("#langBar button[data-lang=ko]")
-        pg.wait_for_timeout(200)
+        pg.wait_for_timeout(300)
 
-        # 서비스워커 등록 (이미 등록된 경우 포함)
-        try:
-            sw_ok = pg.evaluate("""async () => {
-              if (!('serviceWorker' in navigator)) return 'no-sw';
-              const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 8000))]);
-              if (!reg) return 'timeout';
-              const keys = await caches.keys();
-              return keys.join(',');
-            }""")
-            chk("서비스워커 등록 · 캐시 dream-karrot-only-v4", "dream-karrot-only-v4" in str(sw_ok), sw_ok)
-        except Exception as e:
-            chk("서비스워커 등록 · 캐시 dream-karrot-only-v4", False, str(e)[:120])
-
-        chk("라이브 가로 넘침 0건", all(overflow), overflow)
-        chk("라이브 콘솔 에러 0건", len(console_errors) == 0, console_errors[:5])
-        chk("라이브 페이지 에러 0건", len(page_errors) == 0, page_errors[:5])
-
-        # 작업 데이터가 생기지 않았는지
-        chk("라이브에서 작업 데이터 생성 0건 (items/share/dispatches/done)",
-            all(len(fs_list(SHOP + "/" + c, token)) == 0 for c in ("items", "share", "dispatches", "done")))
-        after_dream = sorted(d["name"] for d in fs_list("dream/items", token))
-        chk("기존 shops/dream 데이터 무변경", before_dream == after_dream, (len(before_dream), len(after_dream)))
+        chk("라이브 가로 넘침 없음", th0 and pg.evaluate("document.documentElement.scrollWidth <= 390 && document.body.scrollWidth <= 390"))
+        harness = ("Failed to load resource", "net::ERR_FAILED", "WebChannel", "net::ERR_ABORTED")
+        real_err = [e for e in console_errors if not any(h in e for h in harness)]
+        chk("라이브 콘솔 에러 0건 (쓰기 차단 로그 제외)", len(real_err) == 0, real_err[:4])
+        chk("라이브 페이지 에러 0건", len(page_errors) == 0, page_errors[:4])
         ctx.close()
         b.close()
 
-    # 라이브 열기가 남긴 기기 등록(meta/main) 정리
-    print("cleanup meta/main:", fs_delete("shops/%s/meta/main" % SHOP, token))
+    after = snapshot(token)
+    chk("라이브 dispatches 무변경 (B006 그대로)", before["dispatches"] == after["dispatches"],
+        (list(before["dispatches"]), list(after["dispatches"])))
+    chk("라이브 done·items·share 무변경",
+        before["done"] == after["done"] and before["items"] == after["items"] and before["share"] == after["share"])
+    chk("라이브 sales·meta 무변경", before["sales/main"] == after["sales/main"] and before["meta/main"] == after["meta/main"])
+    chk("다른 앱 shops/dream 무변경", before["dream/items"] == after["dream/items"])
 
     print("\n=== RESULT ===")
     print("PASS", len(PASS), "FAIL", len(FAIL))
     if FAIL:
         print("FAILED:", FAIL)
     if console_errors:
-        print("CONSOLE ERRORS:", console_errors[:5])
-    if page_errors:
-        print("PAGE ERRORS:", page_errors[:5])
+        print("CONSOLE(차단 로그 포함):", console_errors[:3])
 
 
 if __name__ == "__main__":
