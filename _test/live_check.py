@@ -173,13 +173,19 @@ def main():
 
         # 체크 → 버튼 라벨 (실제 쓰기는 차단되어 서버는 그대로)
         pg.locator("#viewKship .dks-card").first.locator(".dks-ck").click()
-        pg.wait_for_timeout(300)
-        chk("라이브 개별 체크 → ✅ 출고완료 (1건) 로 바뀜",
+        pg.wait_for_timeout(500)
+        n_disp = pg.evaluate("window.__dk.ks.dispatches.length")
+        chk("라이브 개별 체크 → 선택 %d건 · ✅ 출고완료 (%d건) 로 바뀜" % (1, 1),
+            pg.evaluate("Object.keys(window.__dk.ks.sel).length") == 1 and
             "1건" in pg.evaluate("document.querySelector('#viewKship .dks-bk-done').textContent") and
-            pg.evaluate("document.querySelector('#viewKship .dks-all').getAttribute('aria-checked')") == "mixed")
+            not pg.evaluate("document.querySelector('#viewKship .dks-bk-done').disabled"))
+        pg.click("#viewKship .dks-all")          # 전부 선택돼 있으니 한 번 누르면 전체 해제
+        pg.wait_for_timeout(250)
+        chk("라이브 전체 선택 다시 누르면 전체 해제", pg.evaluate("Object.keys(window.__dk.ks.sel).length") == 0)
         pg.click("#viewKship .dks-all")
         pg.wait_for_timeout(250)
-        chk("라이브 전체 선택 → 전부 체크",
+        chk("라이브 전체 선택 → %d건 전부 체크" % n_disp,
+            pg.evaluate("Object.keys(window.__dk.ks.sel).length") == n_disp and
             pg.evaluate("document.querySelector('#viewKship .dks-all').getAttribute('aria-checked')") == "true")
         pg.screenshot(path=str(SHOTS / "live_v5_03_list_selected_ko.png"), full_page=True)
 
