@@ -126,6 +126,13 @@ ADD = {
     "사진 확인 · 복사 · 다운 · 공유": ("ตรวจรูป · คัดลอก · ดาวน์โหลด · แชร์", "Check · Copy · Download · Share"),
     "판매 캡처 → 지시서 → 출고·매출": ("แคปการขาย → ใบสั่ง → ส่ง·ยอดขาย", "Sale capture → Sheet → Done·Sales"),
     # 1번 탭
+    "① 사진": ("① รูป", "① Photos"),
+    "② 가단 · 총장 · 사이즈 · 품번": ("② รอบอก · ความยาว · ไซซ์ · รหัส", "② Chest · Length · Size · Code"),
+    "③ 상품 다운으로 올리기": ("③ ส่งไปดาวน์โหลดสินค้า", "③ Send to Downloads"),
+    "가단 · 총장 · 사이즈": ("รอบอก · ความยาว · ไซซ์", "Chest · Length · Size"),
+    "숫자만 입력": ("ใส่ตัวเลขเท่านั้น", "Numbers only"),
+    "{n}컷 완성 · 마지막 컷에 {stamp}": ("ได้ {n} ภาพ · ภาพสุดท้ายมี {stamp}", "{n} cuts ready · {stamp} on the last cut"),
+    "분할할 사진이 없어요.": ("ไม่มีรูปที่จะแยก", "No photos to split."),
     "📥 상품 다운으로 올리기": ("📥 ส่งไปแท็บ 2 (ดาวน์โหลดสินค้า)", "📥 Send to Downloads"),
     "AI가 라벨·사이즈를 읽어 상품명·상세설명을 써서 2번으로 보내요": ("AI อ่านป้าย·ไซซ์ แล้วเขียนชื่อ·รายละเอียด ส่งไปแท็บ 2", "AI reads label & size, writes name & description, sends to tab 2"),
     "🤖 AI가 상품명·상세설명 쓰는 중…": ("🤖 AI กำลังเขียนชื่อ·รายละเอียด…", "🤖 AI is writing name & description…"),
@@ -144,6 +151,12 @@ ADD = {
     "📥 전체 한 번에 다운": ("📥 ดาวน์โหลดทั้งหมดในครั้งเดียว", "📥 Download all at once"),
     "💬 카톡 공유": ("💬 แชร์ KakaoTalk", "💬 Share via KakaoTalk"),
     "📋 복사": ("📋 คัดลอก", "📋 Copy"),
+    "⬇️ 다운": ("⬇️ ดาวน์โหลด", "⬇️ Download"),
+    "가단·총장 없음": ("ไม่มีรอบอก·ความยาว", "No measurements"),
+    "품번·가단·사이즈·상품명을 복사": ("คัดลอกรหัส·รอบอก·ไซซ์·ชื่อสินค้า", "Copy code, chest, size and name"),
+    "이 폰에서는 공유 창이 안 열려요 · ⬇️ 다운을 눌러 주세요": ("เครื่องนี้เปิดหน้าต่างแชร์ไม่ได้ · กด ⬇️ ดาวน์โหลด", "Sharing is not available on this phone · use ⬇️ Download"),
+    "공유 창이 안 열렸어요 · ⬇️ 다운을 눌러 주세요": ("หน้าต่างแชร์ไม่เปิด · กด ⬇️ ดาวน์โหลด", "Share sheet did not open · use ⬇️ Download"),
+    "{n}장까지 함께 보냈어요 · 나머지는 ⬇️ 다운으로": ("ส่งได้ {n} รูป · ที่เหลือใช้ ⬇️ ดาวน์โหลด", "Sent {n} photos · download the rest"),
     "다운": ("ดาวน์โหลด", "Download"),
     "{no} 복사됨 ✓": ("คัดลอก {no} แล้ว ✓", "{no} copied ✓"),
     "<b>아직 올린 상품이 없어요</b><span>1번 <i>촬영·분할</i>에서 사진을 분할해 올리면<br>여기서 확인·복사·다운할 수 있어요.</span>":
@@ -168,6 +181,10 @@ TH = {k: v for k, v in TH.items() if not BANNED.search(k) and not BANNED.search(
 EN = {k: v for k, v in EN.items() if not BANNED.search(k) and not BANNED.search(v)}
 
 HTML_TH = {k: v for k, v in dicts["DICT_HTML"]["th"].items() if k != "h_bjHint" and not BANNED.search(v)}
+
+# 카드 버튼 이름을 '⬇️ 전체 저장' → '⬇️ 다운'으로 줄였다 — 옛 버튼 이름을 키로 쓰는 사전은 버린다
+TH = {k: v for k, v in TH.items() if '⬇️ 전체 저장' not in k}
+EN = {k: v for k, v in EN.items() if '⬇️ 전체 저장' not in k}
 HTML_EN = {k: v for k, v in dicts["DICT_HTML"]["en"].items() if k != "h_bjHint" and not BANNED.search(v)}
 
 dict_block = (
@@ -427,6 +444,18 @@ script = between(script, "  function renderPost() {", comment_line(src, "보조 
                  "  function renderPost() { /* 판매글 칸은 드림 당근셀러 1번 탭에서 뺐다 — 상품명·설명은 AI가 2번 탭 카드에 쓴다 */ }\n\n")
 
 # (h) t0Split — 버튼 분할 뒤 자동 저장하지 않고 컷 확인만
+script = must_replace(script, """      status(res.length
+        ? '✓ {sec}초 만에 {n}컷 완성 · 마지막 컷에 {stamp} 찍힘'
+        : '분할할 사진이 없어요.', res.length ? 'ok' : 'warn',
+        { sec: sec, n: res.length, stamp: stampNo ? noLabel(getNo()) : T('품번 없음') });""",
+    """      status(res.length
+        ? '{n}컷 완성 · 마지막 컷에 {stamp}'
+        : '분할할 사진이 없어요.', res.length ? 'ok' : 'warn',
+        { n: res.length, stamp: stampNo ? noLabel(getNo()) : T('품번 없음') });""")
+# 2번 카드 버튼 이름 — '⬇️ 전체 저장' → '⬇️ 다운' (콤팩트 카드)
+script = must_replace(script, "      lab = T('⬇️ 전체 저장');", "      lab = T('⬇️ 다운');")
+script = must_replace(script, "⬇️ 전체 저장을 눌러 주세요", "⬇️ 다운을 눌러 주세요", count=4)
+script = must_replace(script, "나머지는 ⬇️ 전체 저장으로", "나머지는 ⬇️ 다운으로")
 script = must_replace(script, """    /* v23 — 버튼으로 누른 분할 → 자동 이동이 OFF면 1번 탭에 머물러 분할컷을 확인하게 한다 (기본 ON이면 저장·이동) */
     if (okSplit && reason === 'shop') {
       if (!autoMove) {

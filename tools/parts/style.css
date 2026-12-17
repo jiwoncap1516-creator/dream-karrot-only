@@ -59,12 +59,26 @@
   .capgo{background:linear-gradient(155deg,#1B7A40,#0F5132) !important;color:#fff !important;border-color:transparent !important;box-shadow:0 10px 20px -14px rgba(15,81,50,.9)}
   .pill{background:var(--g-soft);color:var(--g)}
 
-  /* ── 2번 탭 · 📥 상품 다운 카드 ── */
+  /* ── 2번 탭 · 📥 상품 다운 카드 (콤팩트 — 작은 썸네일 + 품번·가단 한눈에) ── */
   .shact2{display:grid;grid-template-columns:1.15fr 1fr;gap:6px;min-width:0}
   .shact2 .sact{min-width:0;border:1.5px solid var(--line);background:var(--card);border-radius:11px;padding:10px 6px;font-size:12.5px;font-weight:900;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .shact2 .sact:active{opacity:.85}
   .shact2 .sact.save{border-color:transparent;background:linear-gradient(155deg,#1B7A40,#0F5132);color:#fff}
   .shact2 .sact.share{border-color:#F2C94C;background:#FEF7D8;color:#8A6A0B}
+  .list{gap:7px}
+  .scard.compact{padding:7px 9px 8px;border-radius:12px}
+  .scard.compact .stop{gap:5px}
+  .scard.compact .ckc{width:22px;height:22px;font-size:11px;border-width:1.5px}
+  .scard.compact .sno{font-size:13px}
+  .scard.compact .stm{font-size:9.5px}
+  .scard.compact .mini{width:22px;height:22px;font-size:11px;border-radius:8px}
+  .scard.compact .sname{margin:3px 0 0;font-size:12px;font-weight:800;letter-spacing:-.2px;color:var(--text);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .scard.compact .sstrip{gap:4px;margin-top:5px;padding-bottom:1px}
+  .scard.compact .sstrip .sth{width:48px;height:62px;border-radius:7px}
+  .scard.compact .sstrip .sth .more{font-size:11px}
+  .scard.compact .sspec{margin:4px 0 0;font-size:11.5px;font-weight:900;color:var(--g);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .scard.compact .sacts{margin-top:5px;gap:5px}
+  .scard.compact .sacts button{padding:7px 2px;font-size:11.5px;border-radius:9px}
   .scard.picked{border-color:var(--g2);box-shadow:0 0 0 1.5px var(--g2) inset}
   .stitle{margin:6px 0 0;font-size:14.5px;font-weight:900;letter-spacing:-.3px;line-height:1.3;color:var(--text);word-break:keep-all;overflow-wrap:anywhere}
   .sspec{margin:3px 0 0;font-size:11.5px;font-weight:800;color:var(--sub);letter-spacing:-.1px}
@@ -72,6 +86,11 @@
   .sacts.two{grid-template-columns:1fr 1.15fr}
   .sacts.three{grid-template-columns:1fr 1.15fr 1.12fr}
   .sact.copy{border-color:var(--g-line);background:var(--g-soft);color:var(--g)}
+
+  /* ── 1번 탭 · 단계 축소 (사진 → 숫자 → 올리기) ── */
+  .splittools{display:none !important}
+  #viewCapture .rgrid{margin-top:6px}
+  #viewCapture .status{margin:6px 0 0;font-size:11.5px;min-height:0}
 
   /* ── 3번 탭 · 🚚 당근 출고 (판매 캡처 → 출고지시서 → 출고 완료·매출) ── */
   .dks-formcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px;display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -105,7 +124,10 @@
   .dks-mini input::placeholder{color:var(--dim);font-weight:600;font-size:12px}
   .dks-dtwrap{display:flex;gap:5px;min-width:0}
   .dks-dtwrap input{flex:1 1 auto;min-width:0;text-align:center;padding:0 6px;font-size:14px;letter-spacing:-.2px}
-  .dks-cal{flex:0 0 38px;height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;line-height:1;display:grid;place-items:center;padding:0}
+  .dks-cal{position:relative;flex:0 0 40px;height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;line-height:1;display:grid;place-items:center;padding:0;overflow:hidden;cursor:pointer}
+  .dks-cal .dks-cal-ic{pointer-events:none;font-size:16px;line-height:1}
+  /* 진짜 달력 칸 — 📅 버튼 위를 그대로 덮는다(투명). 탭하면 OS 기본 달력이 100% 열린다 */
+  .dks-cal .dks-datein{position:absolute;inset:-2px;width:auto;height:auto;opacity:0;cursor:pointer;border:0;padding:0;margin:0;background:transparent;z-index:2}
   .dks-cal:active{background:var(--soft)}
   .dks-inwrap{position:relative;display:flex;align-items:center;min-width:0}
   .dks-inwrap input{padding-right:24px;text-align:right}

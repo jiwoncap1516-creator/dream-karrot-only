@@ -141,13 +141,21 @@
     if (old) { old.parentNode.replaceChild(shareBuildStrip(x), old); }
   }
 
-  /* 📋 복사 — AI 상품명 + 상세설명 */
+  /* 📋 복사 — 품번 · 상품명 · 가단/총장/사이즈만 짧게 */
   function shareCopyItem(x) {
+    var lines = [];
+    var no = noLabel(x.no) || '';
+    if (no) lines.push(no);
     var name = shareNameOf(x);
-    var body = shareBodyOf(x) || shareNoteOf(x);
-    var txt = [name, body].filter(Boolean).join('\n');
+    if (name) lines.push(name);
+    var chest = shareChestOf(x), len = shareLenOf(x);
+    if (numOk(chest)) lines.push(T('가단') + ' ' + fmtCm(chest) + 'cm (' + toInch(chest) + '")');
+    if (numOk(len)) lines.push(T('총장') + ' ' + fmtCm(len) + 'cm (' + toInch(len) + '")');
+    var size = shareSizeOf(x);
+    if (size) lines.push(T('사이즈') + ' ' + size);
+    var txt = lines.join('\n');
     if (!txt) { toast('복사할 내용이 없어요'); return; }
-    copyText(txt, T('{no} 복사됨 ✓', { no: noLabel(x.no) || '' }));
+    copyText(txt, T('{no} 복사됨 ✓', { no: no }));
   }
 
   /* ── 📥 전체 한 번에 다운 · 💬 카톡 공유 (선택이 있으면 선택한 상품, 없으면 전체) ── */
@@ -196,23 +204,23 @@
       var files = shareFilesFrom(picks, names, n);
       if (files && files.length === n && shareCanSend(files)) { sent = files; break; }
     }
-    if (!sent) { toast('이 폰에서는 공유 창이 안 열려요 · ⬇️ 전체 저장을 눌러 주세요'); return; }
+    if (!sent) { toast('이 폰에서는 공유 창이 안 열려요 · ⬇️ 다운을 눌러 주세요'); return; }
     try {
       var p = navigator.share({ files: sent });
-      if (picks.length > sent.length) toast('{n}장까지 함께 보냈어요 · 나머지는 ⬇️ 전체 저장으로', { n: sent.length });
+      if (picks.length > sent.length) toast('{n}장까지 함께 보냈어요 · 나머지는 ⬇️ 다운으로', { n: sent.length });
       else toast('{n}장 공유 창을 열었어요 · 카톡에서 사진 저장', { n: sent.length });
       if (p && p.then) p.then(null, function (e) {
         if (e && e.name === 'AbortError') return;
-        toast('공유 창이 안 열렸어요 · ⬇️ 전체 저장을 눌러 주세요');
+        toast('공유 창이 안 열렸어요 · ⬇️ 다운을 눌러 주세요');
       });
     } catch (e) {
       if (e && e.name === 'AbortError') return;
-      toast('공유 창이 안 열렸어요 · ⬇️ 전체 저장을 눌러 주세요');
+      toast('공유 창이 안 열렸어요 · ⬇️ 다운을 눌러 주세요');
     }
   }
 
   function shareCard(x) {
-    var el = h('article', 'scard' + (sharePick[x.id] ? ' picked' : ''));
+    var el = h('article', 'scard compact' + (sharePick[x.id] ? ' picked' : ''));
     el.dataset.id = x.id;
 
     /* 위 — 체크 · 품번 · 시간 · 삭제 */
@@ -235,29 +243,27 @@
     top.appendChild(db);
     el.appendChild(top);
 
-    /* AI 상품명 */
-    el.appendChild(h('h3', 'stitle', shareNameOf(x) || T('상품명 없음')));
+    /* 한 줄 상품명 (AI가 쓴 이름 · 길면 …) */
+    var nm = shareNameOf(x);
+    if (nm) el.appendChild(h('p', 'sname', nm));
 
-    /* 가단 · 총장 · 사이즈 */
+    /* 작은 썸네일 스트립 — 분할된 사진 (탭하면 크게 보기) */
+    el.appendChild(shareBuildStrip(x));
+
+    /* 가단 · 총장 · 사이즈 — 한 줄 */
     var meas = [];
     if (numOk(shareChestOf(x))) meas.push(T('가단') + ' ' + fmtCm(shareChestOf(x)) + 'cm');
     if (numOk(shareLenOf(x))) meas.push(T('총장') + ' ' + fmtCm(shareLenOf(x)) + 'cm');
-    if (shareSizeOf(x)) meas.push(T('사이즈') + ' ' + shareSizeOf(x));
-    if (meas.length) el.appendChild(h('p', 'sspec', meas.join(' · ')));
-
-    /* AI 상세설명 */
-    var body = shareBodyOf(x) || shareNoteOf(x);
-    if (body) el.appendChild(h('p', 'sbody', body));
-
-    /* 분할된 사진 8~9장 */
-    el.appendChild(shareBuildStrip(x));
+    if (shareSizeOf(x)) meas.push(shareSizeOf(x));
+    el.appendChild(h('p', 'sspec', meas.length ? meas.join(' · ') : T('가단·총장 없음')));
 
     /* 복사 · 다운 · 카톡 공유 */
     var acts = h('div', 'sacts three');
     var cp = h('button', 'sact copy', '📋 ' + T('복사'));
     cp.type = 'button';
+    cp.title = T('품번·가단·사이즈·상품명을 복사');
     cp.addEventListener('click', function () { shareCopyItem(x); });
-    var sv = h('button', 'sact save', T('⬇️ 전체 저장'));
+    var sv = h('button', 'sact save', T('⬇️ 다운'));
     sv.type = 'button';
     sv.title = T('분할 사진을 모두 저장');
     sv.addEventListener('click', function () { shareSaveAll(x, sv); });

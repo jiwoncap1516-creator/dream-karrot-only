@@ -240,7 +240,11 @@
           '<input id="ksKno" type="text" autocomplete="off" value="' + esc(f.kno) + '" placeholder="' + esc(T('당근 144동')) + '" aria-label="' + esc(T('수거번호')) + '" /></div>' +
         '<div class="dks-mini dt"><span class="dks-lb">' + esc(T('수거 날짜')) + '</span>' +
           '<span class="dks-dtwrap"><input id="ksKdate" class="dti" type="text" inputmode="numeric" autocomplete="off" maxlength="8" value="' + esc(f.kdate) + '" placeholder="' + esc(T('12/17')) + '" aria-label="' + esc(T('수거 날짜')) + '" />' +
-          '<button type="button" class="dks-cal" data-dks="cal" aria-label="' + esc(T('달력에서 날짜 선택')) + '">📅</button></span></div>' +
+          /* 📅 버튼 위에 진짜 달력 칸(input type=date)을 투명하게 덮어 — 탭하면 브라우저 기본 달력이 바로 열린다 */
+          '<span class="dks-cal" data-dks="cal" role="button" aria-label="' + esc(T('달력에서 날짜 선택')) + '">' +
+            '<span class="dks-cal-ic" aria-hidden="true">📅</span>' +
+            '<input id="ksDatePick" class="dks-datein" type="date" value="' + esc(ksDateToISO(f.kdate)) + '" aria-label="' + esc(T('달력에서 날짜 선택')) + '" />' +
+          '</span></span></div>' +
       '</div>' +
       '<div class="dks-formrow">' +
         '<div class="dks-mini"><span class="dks-lb">' + esc(T('상품 품명')) + ' <i class="dks-auto">' + esc(T('AI')) + '</i></span>' +
@@ -557,7 +561,8 @@
       if (act === 'rm') { var pi = Number(el.getAttribute('data-i')); ks.form.photos.splice(pi, 1); ksSave(); renderKs(true); return; }
       if (act === 'cal') {
         var dp = $('ksDatePick'); if (!dp) return;
-        dp.value = ksDateToISO(ks.form.kdate) || new Date().toISOString().slice(0, 10);
+        if (e.target === dp) return;         /* 투명 달력 칸이 직접 탭을 받았다 — 브라우저가 연다 */
+        if (ks.form.kdate) dp.value = ksDateToISO(ks.form.kdate) || dp.value;
         try { if (dp.showPicker) dp.showPicker(); else dp.click(); } catch (err) { try { dp.focus(); dp.click(); } catch (e2) {} }
         return;
       }
@@ -598,10 +603,23 @@
     });
     var kf = $('ksFile');
     if (kf) kf.addEventListener('change', function () { var f = kf.files; ksAddPhotos(f); kf.value = ''; });
-    var dp = $('ksDatePick');
-    if (dp) dp.addEventListener('change', function () {
-      var v = dp.value || '';
-      var m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      if (m) { ks.form.kdate = m[2] + '/' + m[3]; ksSave(); if (state.tab === 'kship') renderKs(true); }
+    /* 달력 칸(input type=date)은 화면을 다시 그릴 때마다 새로 생기므로 위임으로 받는다 */
+    root.addEventListener('change', function (e) {
+      var inp = e.target;
+      if (!inp || inp.id !== 'ksDatePick') return;
+      var m = String(inp.value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return;
+      ks.form.kdate = m[2] + '/' + m[3];
+      ksSave();
+      if (state.tab === 'kship') renderKs(true);
+    });
+    /* 달력에서 고른 직후(같은 값 재선택·취소)에도 값이 비지 않게 */
+    root.addEventListener('input', function (e) {
+      var inp = e.target;
+      if (!inp || inp.id !== 'ksDatePick') return;
+      var m = String(inp.value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return;
+      ks.form.kdate = m[2] + '/' + m[3];
+      ksSave();
     });
   }

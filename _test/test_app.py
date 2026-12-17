@@ -237,6 +237,18 @@ def main():
             pg.evaluate("[...document.querySelectorAll('.tabs button .tl')].map(e=>e.textContent).join('|')") == "촬영·분할|상품 다운|당근 출고")
         html_all = pg.content() + pg.evaluate("document.body.innerText")
         chk("금지 문구 0건(초기 화면)", not any(w in html_all for w in BANNED))
+        heads = pg.evaluate("[...document.querySelectorAll('#viewCapture .card-head h2')].map(e=>e.textContent).join('|')")
+        chk("1번 탭 단계 축소 — ① 사진 | ② 가단 · 총장 · 사이즈 · 품번 | ③ 상품 다운으로 올리기",
+            heads == "① 사진|② 가단 · 총장 · 사이즈 · 품번|③ 상품 다운으로 올리기", heads)
+        chk("1번 탭: 1초 자동분할·화질·누끼·품번 스위치 화면에서 사라짐",
+            pg.evaluate("""() => {
+              const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
+              return !vis(document.querySelector('#stSplit')) && !vis(document.querySelector('#stQuality')) &&
+                     !vis(document.querySelector('#stNukki')) && !vis(document.querySelector('#stStampNo')) &&
+                     !document.querySelector('#viewCapture .split-top') && !document.querySelector('#viewCapture .splitmini') &&
+                     !document.querySelector('#viewCapture .switch-row') &&
+                     !!document.querySelector('#viewCapture .splittools[hidden]');
+            }"""))
         check_overflow(pg, "1탭 초기")
         pg.screenshot(path=str(SHOTS / "01_capture_empty_ko.png"), full_page=True)
 
@@ -245,6 +257,9 @@ def main():
         pg.wait_for_function("window.__dk.cuts().length === 7", timeout=15000)
         chk("사진 4장 → 7컷 (v29 cutTarget 그대로)", pg.evaluate("window.__dk.cuts().length") == 7 and
             pg.evaluate("document.querySelectorAll('#stRGrid .rcard').length") == 7)
+        _st7 = pg.evaluate("document.querySelector('#stSplitStatus').textContent")
+        chk("사진만 올리면 조용히 자동 분할 (버튼 없이) · 상태 '7컷 완성 · 마지막 컷에 A001'",
+            _st7 == "7컷 완성 · 마지막 컷에 A001", _st7)
         pg.click("#stClear")
         pg.wait_for_function("window.__dk.cuts().length === 0", timeout=5000)
 
@@ -303,11 +318,18 @@ def main():
         # ── 2. 2번 탭 · 상품 다운 ────────────────────────────────────
         pg.wait_for_function("(function(){var x=window.__dk.share.items[0];return x && (window.__dk.share.rows[x.id]||[]).length===8;})()", timeout=20000)
         pg.wait_for_timeout(300)
-        chk("카드: 품번 A001 · AI 상품명", pg.evaluate("document.querySelector('.scard .sno').textContent") == "A001" and
-            pg.evaluate("document.querySelector('.scard .stitle').textContent") == "폴로 옥스포드 셔츠")
-        chk("카드: 가단 56cm · 총장 68cm · 사이즈 L", pg.evaluate("document.querySelector('.scard .sspec').textContent") == "가단 56cm · 총장 68cm · 사이즈 L",
-            pg.evaluate("document.querySelector('.scard .sspec').textContent") if pg.evaluate("!!document.querySelector('.scard .sspec')") else "")
-        chk("카드: 분할 사진 8장 스트립", pg.evaluate("document.querySelectorAll('.scard .sstrip .sth img').length") == 8)
+        chk("카드: 품번 A001 · 상품명 한 줄", pg.evaluate("document.querySelector('.scard .sno').textContent") == "A001" and
+            pg.evaluate("document.querySelector('.scard .sname').textContent") == "폴로 옥스포드 셔츠")
+        chk("카드: 가단 56cm · 총장 68cm · L 한 줄",
+            pg.evaluate("document.querySelector('.scard .sspec').textContent") == "가단 56cm · 총장 68cm · L",
+            pg.evaluate("document.querySelector('.scard .sspec') ? document.querySelector('.scard .sspec').textContent : ''"))
+        chk("카드: 긴 AI 상세설명 덩어리 없음 (.sbody 제거)", pg.evaluate("!document.querySelector('.scard .sbody')"))
+        chk("카드: 분할 사진 8장 스트립 (작은 썸네일)", pg.evaluate("document.querySelectorAll('.scard .sstrip .sth img').length") == 8 and
+            pg.evaluate("document.querySelector('.scard .sstrip .sth').getBoundingClientRect().height") <= 70)
+        _btns = pg.evaluate("[...document.querySelectorAll('.scard .sacts button')].map(e=>e.textContent.trim()).join('|')")
+        chk("카드 버튼: 📋 복사 | ⬇️ 다운 | 📤 카톡 공유", _btns == "📋 복사|⬇️ 다운|📤 카톡 공유", _btns)
+        _h = pg.evaluate("document.querySelector('.scard').getBoundingClientRect().height")
+        chk("카드 높이 콤팩트 (190px 이하)", _h <= 190, _h)
         pg.screenshot(path=str(SHOTS / "03_share_card_ko.png"), full_page=True)
 
         # 확대 보기
@@ -322,7 +344,9 @@ def main():
         pg.click(".scard .sact.copy")
         pg.wait_for_timeout(400)
         clip = pg.evaluate("navigator.clipboard.readText()")
-        chk("📋 복사: AI 상품명 + 상세설명", clip.startswith("폴로 옥스포드 셔츠\n") and "가슴단면 56cm" in clip and "네이비 옥스퍼드" in clip, clip[:120])
+        chk("📋 복사: 품번 · 상품명 · 가단 · 총장 · 사이즈 짧게",
+            clip.startswith("A001\n폴로 옥스포드 셔츠\n") and "가단 56cm (22.0\")" in clip and
+            "총장 68cm (26.8\")" in clip and "사이즈 L" in clip and "네이비" not in clip, clip[:160])
 
         # 카드 ⬇️ 전체 저장 (8장 한 번에 · 650ms 간격)
         n0 = len(downloads)
@@ -390,6 +414,37 @@ def main():
         pg.click(".tabs button[data-tab=kship]")
         pg.wait_for_selector("#ksKno")
         chk("판매완료 등록 폼 (수거번호·수거 날짜·📅·품명·금액)", pg.evaluate("!!document.querySelector('#ksKdate') && !!document.querySelector('[data-dks=cal]') && !!document.querySelector('#ksName') && !!document.querySelector('#ksPrice')"))
+        # 📅 달력 — 버튼 위에 진짜 date 칸을 투명하게 덮었는지 (모바일에서 100% 열리게)
+        geo = pg.evaluate("""() => {
+          const cal = document.querySelector('.dks-cal');
+          const inp = document.querySelector('#ksDatePick');
+          if (!cal || !inp) return null;
+          const a = cal.getBoundingClientRect(), b = inp.getBoundingClientRect();
+          const st = getComputedStyle(inp), sc = getComputedStyle(cal);
+          const w = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+          const h = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+          return { calW: Math.round(a.width), calH: Math.round(a.height), inpW: Math.round(b.width), inpH: Math.round(b.height),
+                   cover: Math.round((w * h) / (a.width * a.height) * 100),
+                   opacity: st.opacity, posInp: st.position, posCal: sc.position, type: inp.type, tag: cal.tagName,
+                   inside: cal.contains(inp) };
+        }""")
+        chk("📅 버튼 위에 진짜 date 칸을 투명하게 덮음 (100% 덮음 · opacity 0 · absolute)",
+            geo is not None and geo["type"] == "date" and geo["cover"] >= 98 and geo["opacity"] == "0" and
+            geo["posCal"] == "relative" and geo["posInp"] == "absolute" and geo["inside"] and
+            geo["calW"] >= 36 and geo["calH"] >= 38, geo)
+        chk("📅 투명 달력 칸이 버튼 전체를 덮음 (탭 영역 100%)",
+            geo is not None and geo["inpW"] >= geo["calW"] and geo["inpH"] >= geo["calH"], geo)
+
+        # 달력에서 고른 값 → #ksKdate 에 MM/DD 로 바로 반영
+        pg.fill("#ksDatePick", "2026-12-20")
+        pg.wait_for_timeout(350)
+        chk("달력 입력 fill('2026-12-20') → #ksKdate 12/20 · 버튼 라벨 반영",
+            pg.input_value("#ksKdate") == "12/20" and "12/20" in pg.inner_text("#ksSubmit"),
+            (pg.input_value("#ksKdate"), pg.inner_text("#ksSubmit")))
+        pg.screenshot(path=str(SHOTS / "04b_kship_calendar_ko.png"), full_page=True)
+        pg.fill("#ksKdate", "")
+        pg.locator("#ksKdate").blur()
+        pg.wait_for_timeout(150)
         pg.screenshot(path=str(SHOTS / "04_kship_form_ko.png"), full_page=True)
         check_overflow(pg, "3탭 폼")
 

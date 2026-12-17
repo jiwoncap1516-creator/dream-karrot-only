@@ -25,10 +25,10 @@
     <span class="capsub" id="stSub">사진을 올리면 장수에 맞춰 자동으로 분할돼요.</span>
   </div>
 
-  <!-- 1. 사진 -->
+  <!-- ① 사진 -->
   <section class="card">
     <div class="card-head">
-      <h2>1. 사진</h2>
+      <h2>① 사진</h2>
       <span class="cnt" id="stPhotoCnt">0장</span>
     </div>
     <div class="shoot">
@@ -50,9 +50,9 @@
     <button type="button" class="linkbtn" id="stClear" style="display:none">사진 모두 지우기</button>
   </section>
 
-  <!-- 2. 가단 · 총장 · 사이즈 · 품번 -->
+  <!-- ② 가단 · 총장 · 사이즈 · 품번 -->
   <section class="card">
-    <div class="card-head"><h2>2. 가단 · 총장 · 사이즈 · 품번</h2><span class="cnt">숫자만 입력</span></div>
+    <div class="card-head"><h2>② 가단 · 총장 · 사이즈 · 품번</h2><span class="cnt">숫자만 입력</span></div>
     <div class="field">
       <span class="lb"><span aria-hidden="true">📏</span> 가단 · 총장 · 사이즈</span>
       <div class="meas">
@@ -85,40 +85,24 @@
     </div>
   </section>
 
-  <!-- 3. 분할 -->
+  <!-- ③ 상품 다운으로 올리기 — 사진을 올리면 백그라운드에서 자동 분할(8~9컷 · 마지막 컷 품번) -->
   <section class="card">
-    <div class="split-top">
-      <h2>3. 분할</h2>
-      <select class="sel" id="stQuality" aria-label="분할 화질">
+    <div class="card-head"><h2>③ 상품 다운으로 올리기</h2><span class="cnt" id="stCutsCnt"></span></div>
+    <button type="button" class="capgo" id="stSave">📥 상품 다운으로 올리기</button>
+    <p class="hint" id="stSaveHint">AI가 라벨·사이즈를 읽어 상품명·상세설명을 써서 2번으로 보내요</p>
+    <p class="status" id="stSplitStatus"></p>
+    <div class="rgrid" id="stRGrid"></div>
+    <button type="button" class="linkbtn" id="stBack2">🧹 비우고 다음 상품</button>
+    <!-- 화면에 내보내지 않는 분할 기본값 (720 · 품번 스탬프 ON · 누끼 OFF) — 사진을 올리면 조용히 돌아간다 -->
+    <div class="splittools" hidden aria-hidden="true">
+      <select id="stQuality" aria-label="분할 화질" tabindex="-1">
         <option value="720" selected>720 · 빠름</option>
         <option value="1080">1080 · 고화질</option>
       </select>
+      <button type="button" id="stStampNo" data-on="1" tabindex="-1">ON</button>
+      <button type="button" id="stNukki" data-on="0" tabindex="-1">OFF</button>
+      <button type="button" id="stSplit" tabindex="-1"></button>
     </div>
-    <div class="switch-row">
-      <div class="txt">
-        <b>🏷️ 마지막 컷에 품번</b>
-        <span>마지막 사진 우측 하단에 품번이 찍혀 나가요</span>
-      </div>
-      <button type="button" class="switch" id="stStampNo" data-on="1">ON</button>
-    </div>
-    <div class="switch-row">
-      <div class="txt">
-        <b>✂️ 누끼 (배경 정리)</b>
-        <span>ON이면 옷 뒤 배경을 흰색으로 지워요 · 끄면 사진 그대로</span>
-      </div>
-      <button type="button" class="switch" id="stNukki" data-on="0">OFF</button>
-    </div>
-    <button type="button" class="splitmini" id="stSplit">⚡ 1초 자동분할</button>
-    <p class="status" id="stSplitStatus">사진을 올리면 장수에 맞춰 자동으로 분할돼요.</p>
-    <div class="rgrid" id="stRGrid"></div>
-  </section>
-
-  <!-- 4. 저장 · 보내기 -->
-  <section class="card">
-    <div class="card-head"><h2>4. 저장 · 보내기</h2><span class="cnt" id="stCutsCnt"></span></div>
-    <button type="button" class="capgo" id="stSave">📥 상품 다운으로 올리기</button>
-    <p class="hint" id="stSaveHint">AI가 라벨·사이즈를 읽어 상품명·상세설명을 써서 2번으로 보내요</p>
-    <button type="button" class="linkbtn" id="stBack2">🧹 비우고 다음 상품</button>
   </section>
 </main>
 
@@ -236,9 +220,8 @@
   <p class="zhint" id="zoomHint" hidden>저장이 안 되면 사진을 길게 눌러 저장해 주세요</p>
 </div>
 
-<!-- 3번 탭 파일 입력 (사진 1~2장 · 날짜 달력) -->
+<!-- 3번 탭 파일 입력 (사진 1~2장) — 날짜 달력은 📅 버튼 위에 바로 덮은 input type=date (viewKship 안) -->
 <input type="file" id="ksFile" accept="image/*" multiple hidden />
-<input type="date" id="ksDatePick" hidden aria-label="수거 날짜" />
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:20px;text-align:center">이 앱은 자바스크립트가 필요해요. 크롬에서 열어 주세요.</p></noscript>

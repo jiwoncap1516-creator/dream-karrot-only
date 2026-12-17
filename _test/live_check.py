@@ -85,6 +85,8 @@ def main():
         [w for w in BANNED if w in live_txt])
     chk("라이브 index.html 에 v29 분할 엔진 포함 (planCuts·buildCuts·shareWrite·ksComplete)",
         all(s in live_txt for s in ("function planCuts(", "async function buildCuts(", "function shareWrite(", "function ksComplete(")))
+    chk("라이브 index.html 에 단계축소·콤팩트·달력 수정 포함",
+        all(s in live_txt for s in ("① 사진", "③ 상품 다운으로 올리기", "'scard compact'", "dks-datein", 'class="dks-cal"')))
     for f, ct in (("manifest.webmanifest", "manifest"), ("sw.js", "javascript"), ("icon-180.png", "image"),
                   ("icon-192.png", "image"), ("icon-512.png", "image"), ("NotoSansThai.ttf", "font")):
         s, h, b = http(URL + f)
@@ -93,7 +95,7 @@ def main():
     man = json.loads((ROOT / "manifest.webmanifest").read_text())
     chk("manifest 이름 🥕 드림 당근셀러 · theme #0F5132", man["name"] == "🥕 드림 당근셀러" and man["theme_color"] == "#0F5132")
     s, _, swb = http(URL + "sw.js")
-    chk("sw.js 캐시 버전 v2", b"dream-karrot-only-v2" in swb)
+    chk("sw.js 캐시 버전 v3", b"dream-karrot-only-v3" in swb)
 
     console_errors, page_errors, overflow = [], [], []
     token = fs_token()
@@ -123,6 +125,16 @@ def main():
         chk("1번 탭: 4~5장→8컷 안내 · 가단·총장·사이즈·품번 칸",
             "5장 8컷" in pg.evaluate("document.getElementById('stPHint').textContent") and
             pg.evaluate("!!document.querySelector('#stChest') && !!document.querySelector('#stLen') && !!document.querySelector('#stSize') && !!document.querySelector('#stNoInput')"))
+        _heads = pg.evaluate("[...document.querySelectorAll('#viewCapture .card-head h2')].map(e=>e.textContent).join('|')")
+        chk("라이브 1번 탭 단계 3개 (① 사진 | ② 가단·총장·사이즈·품번 | ③ 상품 다운으로 올리기)",
+            _heads == "① 사진|② 가단 · 총장 · 사이즈 · 품번|③ 상품 다운으로 올리기", _heads)
+        chk("라이브 1번 탭: 1초 자동분할·화질·누끼·스위치 화면에 없음",
+            pg.evaluate("""() => {
+              const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
+              return !vis(document.querySelector('#stSplit')) && !vis(document.querySelector('#stQuality')) &&
+                     !vis(document.querySelector('#stNukki')) && !vis(document.querySelector('#stStampNo')) &&
+                     !document.querySelector('#viewCapture .switch-row') && !!document.querySelector('#viewCapture .splittools[hidden]');
+            }"""))
         chk("금지 문구 0건(라이브 1탭)", not any(w in (pg.content() + pg.evaluate("document.body.innerText")) for w in BANNED))
         overflow.append(pg.evaluate("document.documentElement.scrollWidth <= 390 && document.body.scrollWidth <= 390"))
         pg.screenshot(path=str(SHOTS / "live_01_capture_ko.png"), full_page=True)
@@ -141,6 +153,16 @@ def main():
         chk("라이브 3탭 당근 출고 (판매완료 등록 폼)",
             pg.evaluate("!document.getElementById('viewKship').hidden") and
             pg.evaluate("!!document.querySelector('#ksKno') && !!document.querySelector('#ksKdate') && !!document.querySelector('[data-dks=cal]')"))
+        _geo = pg.evaluate("""() => {
+          const cal = document.querySelector('.dks-cal'), inp = document.querySelector('#ksDatePick');
+          if (!cal || !inp) return null;
+          const a = cal.getBoundingClientRect(), b = inp.getBoundingClientRect(), st = getComputedStyle(inp);
+          const w = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+          const h = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+          return { cover: Math.round((w * h) / (a.width * a.height) * 100), opacity: st.opacity, type: inp.type, calW: Math.round(a.width) };
+        }""")
+        chk("라이브 📅 달력: 진짜 date 칸이 버튼 전체를 투명하게 덮음",
+            _geo is not None and _geo["type"] == "date" and _geo["cover"] >= 98 and _geo["opacity"] == "0" and _geo["calW"] >= 36, _geo)
         overflow.append(pg.evaluate("document.documentElement.scrollWidth <= 390 && document.body.scrollWidth <= 390"))
         chk("라이브 3탭 금지 문구 0건", not any(w in (pg.content() + pg.evaluate("document.body.innerText")) for w in BANNED))
         pg.screenshot(path=str(SHOTS / "live_03_kship_ko.png"), full_page=True)
@@ -165,9 +187,9 @@ def main():
               const keys = await caches.keys();
               return keys.join(',');
             }""")
-            chk("서비스워커 등록 · 캐시 dream-karrot-only-v2", "dream-karrot-only-v2" in str(sw_ok), sw_ok)
+            chk("서비스워커 등록 · 캐시 dream-karrot-only-v3", "dream-karrot-only-v3" in str(sw_ok), sw_ok)
         except Exception as e:
-            chk("서비스워커 등록 · 캐시 dream-karrot-only-v2", False, str(e)[:120])
+            chk("서비스워커 등록 · 캐시 dream-karrot-only-v3", False, str(e)[:120])
 
         chk("라이브 가로 넘침 0건", all(overflow), overflow)
         chk("라이브 콘솔 에러 0건", len(console_errors) == 0, console_errors[:5])
