@@ -64,6 +64,32 @@ def garment_six():
         im.save(FX / ("g%d.jpg" % (i + 1)), quality=88)
 
 
+def karrot_v2_shots():
+    """3번 탭(🚚 당근 출고 v2) 테스트용 사진 2장 — ① 상품 사진 · ② 수거 정보.
+       확정 시안(work/_karrot_kship_v2_preview/assets)에서 잘라 둔 실제 캡처가 있으면 그대로 쓰고,
+       없으면 비슷한 그림을 그려 만든다."""
+    src = HERE.parent.parent / "_karrot_kship_v2_preview" / "assets"
+    for a, b in (("jacket.jpg", "ks_product.jpg"), ("pickup.jpg", "ks_pickup.jpg")):
+        s = src / a
+        if s.exists():
+            Image.open(s).convert("RGB").save(FX / b, quality=90)
+            continue
+        im = Image.new("RGB", (520, 360), (232, 226, 214))
+        d = ImageDraw.Draw(im)
+        if b == "ks_product.jpg":
+            d.rectangle([90, 40, 430, 330], fill=(205, 184, 154))
+            for y in (110, 170, 230, 290):
+                d.line([(100, y), (420, y)], fill=(184, 162, 132), width=5)
+        else:
+            d.rectangle([130, 90, 390, 300], fill=(200, 170, 130))
+            d.text((170, 180), "KARROT 604D", fill=(40, 40, 40))
+        im.save(FX / b, quality=90)
+    print("karrot v2 shots:", (FX / "ks_product.jpg").exists(), (FX / "ks_pickup.jpg").exists())
+
+
 if __name__ == "__main__":
     garment_six()
+    garments()
+    karrot_v2_shots()
+    print("fixtures:", sorted(p.name for p in FX.iterdir()))
 

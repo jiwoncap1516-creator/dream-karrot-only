@@ -87,6 +87,8 @@ def main():
         all(s in live_txt for s in ("function planCuts(", "async function buildCuts(", "function shareWrite(", "function ksComplete(")))
     chk("라이브 index.html 에 단계축소·콤팩트·달력 수정 포함",
         all(s in live_txt for s in ("① 사진", "③ 상품 다운으로 올리기", "'scard compact'", "dks-datein", 'class="dks-cal"')))
+    chk("라이브 index.html 에 당근 출고 v2 (사진 2장 → AI 5칸 → 지시서 · 카톡)",
+        all(s in live_txt for s in ("dks-photocard", "dks-editcard", "dks-hintline", "ksKakao", "dks-dockno", "dks-bdone")))
     for f, ct in (("manifest.webmanifest", "manifest"), ("sw.js", "javascript"), ("icon-180.png", "image"),
                   ("icon-192.png", "image"), ("icon-512.png", "image"), ("NotoSansThai.ttf", "font")):
         s, h, b = http(URL + f)
@@ -95,7 +97,7 @@ def main():
     man = json.loads((ROOT / "manifest.webmanifest").read_text())
     chk("manifest 이름 🥕 드림 당근셀러 · theme #0F5132", man["name"] == "🥕 드림 당근셀러" and man["theme_color"] == "#0F5132")
     s, _, swb = http(URL + "sw.js")
-    chk("sw.js 캐시 버전 v3", b"dream-karrot-only-v3" in swb)
+    chk("sw.js 캐시 버전 v4", b"dream-karrot-only-v4" in swb)
 
     console_errors, page_errors, overflow = [], [], []
     token = fs_token()
@@ -150,9 +152,14 @@ def main():
 
         pg.click(".tabs button[data-tab=kship]")
         pg.wait_for_timeout(500)
-        chk("라이브 3탭 당근 출고 (판매완료 등록 폼)",
+        chk("라이브 3탭 당근 출고 v2 — 사진 2칸(상품 사진·수거 정보) + 수정칸 5개",
             pg.evaluate("!document.getElementById('viewKship').hidden") and
-            pg.evaluate("!!document.querySelector('#ksKno') && !!document.querySelector('#ksKdate') && !!document.querySelector('[data-dks=cal]')"))
+            pg.evaluate("[...document.querySelectorAll('#viewKship .dks-slot .lbl')].map(e=>e.textContent).join('|')") == "상품 사진|수거 정보" and
+            pg.evaluate("!!document.querySelector('#ksNo') && !!document.querySelector('#ksKno') && !!document.querySelector('#ksKdate') && !!document.querySelector('[data-dks=cal]') && !!document.querySelector('#ksName') && !!document.querySelector('#ksPrice')"))
+        chk("라이브 3탭 — 안내 한 줄 · 📋 출고지시서 만들기 · AI 배지 4개",
+            "AI가 5칸을 채워요" in pg.evaluate("document.querySelector('.dks-hintline').innerText") and
+            pg.evaluate("document.querySelector('#ksSubmit').textContent") == "📋 출고지시서 만들기" and
+            pg.evaluate("document.querySelectorAll('#viewKship .dks-fld i.ai').length") == 4)
         _geo = pg.evaluate("""() => {
           const cal = document.querySelector('.dks-cal'), inp = document.querySelector('#ksDatePick');
           if (!cal || !inp) return null;
@@ -187,9 +194,9 @@ def main():
               const keys = await caches.keys();
               return keys.join(',');
             }""")
-            chk("서비스워커 등록 · 캐시 dream-karrot-only-v3", "dream-karrot-only-v3" in str(sw_ok), sw_ok)
+            chk("서비스워커 등록 · 캐시 dream-karrot-only-v4", "dream-karrot-only-v4" in str(sw_ok), sw_ok)
         except Exception as e:
-            chk("서비스워커 등록 · 캐시 dream-karrot-only-v3", False, str(e)[:120])
+            chk("서비스워커 등록 · 캐시 dream-karrot-only-v4", False, str(e)[:120])
 
         chk("라이브 가로 넘침 0건", all(overflow), overflow)
         chk("라이브 콘솔 에러 0건", len(console_errors) == 0, console_errors[:5])

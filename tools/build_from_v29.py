@@ -12,13 +12,15 @@
 실행: python3 work/dream-karrot-only-pwa/tools/build_from_v29.py
 """
 import json
+import os
 import re
 import pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 PARTS = HERE / "parts"
 OUT = HERE.parent / "index.html"
-SRC = HERE.parent.parent / "dream-karrot-pwa" / "index.html"
+SRC = pathlib.Path(os.environ["DK_BUILD_SRC"]) if os.environ.get("DK_BUILD_SRC") \
+    else HERE.parent.parent / "dream-karrot-pwa" / "index.html"
 
 W_BJ = "\ubc88\uc7a5"
 W_BJG = "\ubc88\uac1c\uc7a5\ud130"
@@ -171,6 +173,38 @@ ADD = {
     # 요일 (수거일 표시용)
     "일": ("อา.", "Sun"), "월": ("จ.", "Mon"), "화": ("อ.", "Tue"), "수": ("พ.", "Wed"),
     "목": ("พฤ.", "Thu"), "금": ("ศ.", "Fri"), "토": ("ส.", "Sat"),
+    # 3번 탭 · 🚚 당근 출고 v2 (사진 2장 → AI 5칸 → 출고지시서)
+    "🚚 당근 출고": ("🚚 ส่งของ", "🚚 Karrot Ship"),
+    "사진 2장 → 지시서": ("รูป 2 → ใบสั่งส่ง", "2 photos → Sheet"),
+    "사진 2장 → 🤖 AI 5칸": ("รูป 2 → 🤖 AI 5 ช่อง", "2 photos → 🤖 AI 5 fields"),
+    "사진 2장을 올리면 5칸을 읽어요": ("อัปรูป 2 รูป AI จะอ่าน 5 ช่อง", "Add 2 photos and AI reads 5 fields"),
+    "상품 사진": ("รูปสินค้า", "Product photo"),
+    "수거 정보": ("ข้อมูลรับของ", "Pickup info"),
+    "고칠 곳만 고치세요": ("แก้เฉพาะช่องที่ผิด", "Fix only what is wrong"),
+    "🤖 자동으로 채움": ("🤖 เติมให้อัตโนมัติ", "🤖 Auto-filled"),
+    "출고 날짜": ("วันที่ส่ง", "Ship date"),
+    "당근 604D": ("당근 604D", "Karrot 604D"),
+    "판매금액": ("ราคาขาย", "Sale amount"),
+    "사진은 1번(상품 사진)이 지시서에 들어가요": ("รูปที่ 1 (รูปสินค้า) จะอยู่ในใบสั่งส่ง", "Photo 1 (product photo) goes on the sheet"),
+    "🤖 AI가 사진 2장을 읽는 중…": ("🤖 AI กำลังอ่านรูป 2 รูป…", "🤖 AI is reading 2 photos…"),
+    "🤖 AI가 사진 2장을 읽었어요": ("🤖 AI อ่านรูป 2 รูปแล้ว", "🤖 AI read both photos"),
+    "품번 · 출고 날짜 · 수거번호 · 상품명 · 금액": ("รหัส · วันที่ส่ง · รหัสรับของ · ชื่อสินค้า · ราคา", "Code · date · pickup no. · name · price"),
+    "품번 · 출고 날짜 · 수거번호 · 상품명 · 금액을 채웠어요":
+        ("เติมรหัส · วันที่ส่ง · รหัสรับของ · ชื่อสินค้า · ราคา แล้ว", "Filled in code, date, pickup no., name and price"),
+    "수거일별": ("ตามวันรับของ", "By pickup day"),
+    "사진 2장만 올리면": ("อัปรูป 2 รูปแล้ว", "With 2 photos"),
+    "AI가 5칸을 채워요": ("AI จะเติม 5 ช่อง", "AI fills 5 fields"),
+    "사진 2장 → 지시서 → 출고·매출": ("รูป 2 → ใบสั่งส่ง → ส่ง·ยอดขาย", "2 photos → Sheet → Done·Sales"),
+    "{d} · {n}건 · {total}원": ("{d} · {n} รายการ · {total} วอน", "{d} · {n} · {total} KRW"),
+    "사진 · 품번 · 수거번호 그대로 들어갔어요": ("รูป · รหัส · รหัสรับของ เข้าไปครบแล้ว", "Photo, code and pickup no. all in"),
+    "출고지시서": ("ใบสั่งส่ง", "Dispatch sheet"),
+    "박스에 써주세요": ("เขียนที่กล่อง", "Write on the box"),
+    "📤 카톡으로 보내기": ("📤 ส่งทาง KakaoTalk", "📤 Send via KakaoTalk"),
+    "완료하면 오늘 매출 {p}원에 합산돼요": ("เมื่อส่งแล้วจะรวมเข้ายอดขายวันนี้ {p} วอน", "Completing adds {p} KRW to today's sales"),
+    "✅ 매출": ("✅ ยอดขาย", "✅ Sales"),
+    "완료 매출": ("ยอดขายที่ส่งแล้ว", "Completed sales"),
+    "출고 대기 없음": ("ไม่มีงานรอส่ง", "Nothing waiting"),
+    "사진 2장 올리면 또 지시서가 만들어져요": ("อัปรูป 2 รูปเพื่อสร้างใบสั่งส่งอีกใบ", "Add 2 photos to make another sheet"),
 }
 for ko, (th, en) in ADD.items():
     TH[ko] = th
@@ -213,7 +247,7 @@ NEW_HEAD = """<!DOCTYPE html>
      · 기존 dream-karrot(v29) 엔진을 그대로 복사해 타사 거래처 쪽 기능은 모두 뺀 3탭 앱
        1) 📸 촬영·분할 : 사진 2~6장 → 7~9컷 자동 분할(cutTarget/planCuts) + 가단·총장·사이즈·품번
        2) 📥 상품 다운 : 분할컷 확인 + AI 상품명·상세설명 복사 + 전체 저장 · 카톡 공유
-       3) 🚚 당근 출고 : 판매 캡처 → AI 4칸(수거번호·수거 날짜 MM/DD·품명·판매 금액) → 출고지시서 → 출고 완료·매출
+       3) 🚚 당근 출고 : 사진 2장(상품 사진·수거 정보) → AI 5칸(품번 A013·출고 날짜 MM/DD·수거번호·상품명·판매금액) → 출고지시서 → 출고 완료·매출
      · 공통 엔진 / 분리 지점은 README.md 참고 · Firestore shops/dream-karrot-only/** (매장 shops/dream 과 분리)
      ═══════════════════════════════════════════════════════════════════════════ -->
 <link rel="manifest" href="./manifest.webmanifest" />
@@ -624,7 +658,7 @@ script = between(script, comment_line(src, " 탭 ("), comment_line(src, "백업 
       $('brandSub').textContent = T('사진 확인 · 복사 · 다운 · 공유');
       openShareTab();
     } else if (state.tab === 'kship') {
-      $('brandSub').textContent = T('판매 캡처 → 지시서 → 출고·매출');
+      $('brandSub').textContent = T('사진 2장 → 지시서 → 출고·매출');
       renderKs(true);
     } else {
       $('brandSub').textContent = T('사진 분할 → 상품 다운 → 당근 출고');
@@ -682,7 +716,7 @@ script = between(script, "  function shareToggleDone(x) {", "  function shareDel
 script = between(script, comment_line(src, "당근 올리는 법 · 4단계 매뉴얼"), comment_line(src, W_BJ + " 주소 · 송장"), "")
 script = between(script, comment_line(src, W_BJ + " 주소 · 송장"), comment_line(src, "사진 공유 (직원"), "")
 
-# (p) 3·4번 탭(v26 타사 거래처 관리 + v28 당근 출고) → 새 🚚 당근 출고 블록
+# (p) 3·4번 탭(v26 타사 거래처 관리 + v28 당근 출고) → 새 🚚 당근 출고 v2 블록(사진 2장 → AI 5칸 → 지시서)
 script = between(script, comment_line(src, "v26 시안 · ⚡"),
                  comment_line(src, "이벤트 ═"),
                  part("kship.js").rstrip() + "\n\n")

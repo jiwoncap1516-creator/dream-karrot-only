@@ -1,6 +1,7 @@
 """🥕 드림 당근셀러 — 로컬 Playwright 검증 (390×844)
-   v29 엔진 기반 재구축본(v3) 검증: 1번 촬영·분할(4→7·5→8·6→9컷) → 2번 상품 다운(복사·다운·공유) →
-   3번 당근 출고(판매 캡처 AI 4칸 → 지시서 → 출고 완료 매출·비움), 타사 거래처 문구 0건, 넘침·에러 0건.
+   v29 엔진 기반 재구축본(v4) 검증: 1번 촬영·분할(4→7·5→8·6→9컷) → 2번 상품 다운(복사·다운·공유) →
+   3번 당근 출고 v2(사진 2장 → AI 5칸: 품번 A013·출고 날짜 12/18·수거번호·상품명·판매금액 →
+   📋 출고지시서 → 📤 카톡으로 보내기 → ✅ 출고 완료 매출·비움), 타사 거래처 문구 0건, 넘침·에러 0건.
    로컬 파일을 배포 주소(https://jiwoncap1516-creator.github.io/dream-karrot-only/) 그대로 서빙하고
    Firestore(shops/dream-karrot-only)는 실제로 연결, OpenAI만 목으로 응답한다.
    실행: LD_LIBRARY_PATH=/workspace/.pwlibs/root/usr/lib/x86_64-linux-gnu python3 work/dream-karrot-only-pwa/_test/test_app.py
@@ -94,6 +95,7 @@ def fs_cleanup(token):
 # ── OpenAI 목 ────────────────────────────────────────────────────────
 MOCK = {"analyze": 0, "extract": 0}
 AI_CALLS = []
+EXTRACT_CALLS = []
 ANALYZE_OUT = [
     {"title": "폴로 옥스포드 셔츠", "summary": "네이비 옥스퍼드 셔츠 · 코튼 · 레귤러핏", "size": "L",
      "note": "폴로 랄프로렌 옥스포드 셔츠입니다.\n깔끔한 네이비 컬러로 어디에나 잘 어울려요.\n가슴단면·총장 실측은 아래에 적어 두었어요."},
@@ -101,8 +103,8 @@ ANALYZE_OUT = [
      "note": "노스페이스 눕시 패딩입니다.\n보온성이 좋은 블랙 컬러예요.\n가슴단면·총장 실측은 아래에 적어 두었어요."},
 ]
 EXTRACT_OUT = [
-    {"kno": "당근 144동", "kdate": "12/17", "name": "폴로 옥스포드 셔츠", "price": 40000},
-    {"kno": "당근 152동", "kdate": "12/17", "name": "노스페이스 눕시 패딩", "price": 130000},
+    {"no": "A013", "kno": "당근 604D", "kdate": "12/18", "name": "하이드로젠 후드 패딩 L 베이지", "price": 45000},
+    {"no": "A002", "kno": "당근 152동", "kdate": "12/18", "name": "노스페이스 눕시 패딩", "price": 130000},
 ]
 
 
@@ -123,7 +125,8 @@ def handle_openai(route):
     except Exception:
         parsed = {}
         txt = body
-    if "수거번호" in txt and "상품 품명" in txt:
+    if "품번" in txt and "수거번호" in txt:
+        EXTRACT_CALLS.append(parsed)
         out = EXTRACT_OUT[min(MOCK["extract"], len(EXTRACT_OUT) - 1)]
         MOCK["extract"] += 1
     elif "판매 멘트를 만들어 줘" in txt:
@@ -203,9 +206,14 @@ def main():
                             permissions=["clipboard-read", "clipboard-write"])
         ctx.add_init_script("""
           window.__shared = [];
+          window.__sharedText = [];
           try {
             navigator.canShare = function (d) { return !!(d && d.files && d.files.length && d.files.length <= 10); };
-            navigator.share = function (d) { window.__shared.push((d.files || []).map(function (f) { return f.name; })); return Promise.resolve(); };
+            navigator.share = function (d) {
+              window.__shared.push((d.files || []).map(function (f) { return f.name; }));
+              window.__sharedText.push(String(d.text || ''));
+              return Promise.resolve();
+            };
           } catch (e) {}
         """)
         ctx.route(ORIGIN + "**", serve_local)
@@ -410,11 +418,22 @@ def main():
         chk("2번째 카드 2장 표시", pg.evaluate("document.querySelectorAll('.scard').length") == 2)
         pg.screenshot(path=str(SHOTS / "03b_share_two_ko.png"), full_page=True)
 
-        # ── 3. 3번 탭 · 🚚 당근 출고 ─────────────────────────────────
+        # ── 3. 3번 탭 · 🚚 당근 출고 v2 (사진 2장 → AI 5칸 → 출고지시서 → 완료·매출) ──
         pg.click(".tabs button[data-tab=kship]")
-        pg.wait_for_selector("#ksKno")
-        chk("판매완료 등록 폼 (수거번호·수거 날짜·📅·품명·금액)", pg.evaluate("!!document.querySelector('#ksKdate') && !!document.querySelector('[data-dks=cal]') && !!document.querySelector('#ksName') && !!document.querySelector('#ksPrice')"))
-        # 📅 달력 — 버튼 위에 진짜 date 칸을 투명하게 덮었는지 (모바일에서 100% 열리게)
+        pg.wait_for_selector("#ksNo")
+        chk("시안 그대로 — 사진 2칸(① 상품 사진 · ② 수거 정보) + 번호 배지 1·2",
+            pg.evaluate("document.querySelectorAll('#viewKship .dks-slot').length") == 2 and
+            pg.evaluate("[...document.querySelectorAll('#viewKship .dks-slot .lbl')].map(e=>e.textContent).join('|')") == "상품 사진|수거 정보" and
+            pg.evaluate("[...document.querySelectorAll('#viewKship .dks-slot .n')].map(e=>e.textContent).join('|')") == "1|2")
+        chk("수정칸 5개 (품번 · 출고 날짜 · 수거번호 · 상품명 · 판매금액)",
+            pg.evaluate("!!document.querySelector('#ksNo') && !!document.querySelector('#ksKdate') && !!document.querySelector('#ksDatePick') && !!document.querySelector('#ksKno') && !!document.querySelector('#ksName') && !!document.querySelector('#ksPrice')"))
+        chk("AI 배지 4개(품번·수거번호·상품명·판매금액) · 🤖 자동으로 채움",
+            pg.evaluate("document.querySelectorAll('#viewKship .dks-fld i.ai').length") == 4 and
+            "자동으로 채움" in pg.evaluate("document.querySelector('.dks-ech').innerText"))
+        chk("섹션 머리 🚚 당근 출고 · 오른쪽 '사진 2장 → 지시서' · 안내 한 줄",
+            pg.evaluate("document.querySelector('.dks-sechead h2').textContent") == "🚚 당근 출고" and
+            pg.evaluate("document.querySelector('.dks-sechead .right').textContent") == "사진 2장 → 지시서")
+        # 📅 달력 — SVG 아이콘 + 버튼 위에 진짜 date 칸을 투명하게 덮었는지 (모바일에서 100% 열리게)
         geo = pg.evaluate("""() => {
           const cal = document.querySelector('.dks-cal');
           const inp = document.querySelector('#ksDatePick');
@@ -426,8 +445,11 @@ def main():
           return { calW: Math.round(a.width), calH: Math.round(a.height), inpW: Math.round(b.width), inpH: Math.round(b.height),
                    cover: Math.round((w * h) / (a.width * a.height) * 100),
                    opacity: st.opacity, posInp: st.position, posCal: sc.position, type: inp.type, tag: cal.tagName,
-                   inside: cal.contains(inp) };
+                   inside: cal.contains(inp), svg: !!cal.querySelector('.dks-cal-ic svg'),
+                   emoji: cal.textContent.indexOf('📅') >= 0 };
         }""")
+        chk("📅 달력은 SVG 아이콘 (기기마다 다른 이모지 날짜 그림 아님)",
+            geo is not None and geo["svg"] and not geo["emoji"], geo)
         chk("📅 버튼 위에 진짜 date 칸을 투명하게 덮음 (100% 덮음 · opacity 0 · absolute)",
             geo is not None and geo["type"] == "date" and geo["cover"] >= 98 and geo["opacity"] == "0" and
             geo["posCal"] == "relative" and geo["posInp"] == "absolute" and geo["inside"] and
@@ -444,97 +466,143 @@ def main():
         # 달력에서 고른 값 → #ksKdate 에 MM/DD 로 바로 반영
         pg.fill("#ksDatePick", "2026-12-20")
         pg.wait_for_timeout(350)
-        chk("달력 입력 fill('2026-12-20') → #ksKdate 12/20 · 버튼 라벨 반영",
-            pg.input_value("#ksKdate") == "12/20" and "12/20" in pg.inner_text("#ksSubmit"),
-            (pg.input_value("#ksKdate"), pg.inner_text("#ksSubmit")))
-        pg.screenshot(path=str(SHOTS / "04b_kship_calendar_ko.png"), full_page=True)
+        chk("달력 입력 fill('2026-12-20') → #ksKdate 12/20",
+            pg.input_value("#ksKdate") == "12/20", pg.input_value("#ksKdate"))
+        pg.click("[data-dks=cal]")
+        pg.wait_for_timeout(200)
         pg.fill("#ksKdate", "")
         pg.locator("#ksKdate").blur()
         pg.wait_for_timeout(150)
         pg.screenshot(path=str(SHOTS / "04_kship_form_ko.png"), full_page=True)
         check_overflow(pg, "3탭 폼")
 
-        pg.set_input_files("#ksFile", str(FX / "sale_listing.jpg"))
-        pg.wait_for_function("window.__dk.ks.form.ai === 'done'", timeout=15000)
+        # 사진 2장(① 상품 사진 · ② 수거 정보) → AI 5칸 (품번까지)
+        pg.set_input_files("#ksFile", [str(FX / "ks_product.jpg"), str(FX / "ks_pickup.jpg")])
+        pg.wait_for_function("window.__dk.ks.form.ai === 'done'", timeout=20000)
         pg.wait_for_timeout(300)
-        chk("AI 자동 추출 1: 수거번호·날짜(12/17)·품명·금액(40,000)",
-            pg.input_value("#ksKno") == "당근 144동" and pg.input_value("#ksKdate") == "12/17" and
-            pg.input_value("#ksName") == "폴로 옥스포드 셔츠" and pg.input_value("#ksPrice") == "40,000",
-            (pg.input_value("#ksKno"), pg.input_value("#ksKdate"), pg.input_value("#ksName"), pg.input_value("#ksPrice")))
-        chk("🤖 AI가 4칸을 채웠어요 안내", "AI가 4칸을 채웠어요" in pg.evaluate("document.querySelector('.dks-ai').innerText"))
-        # 수거 날짜 직접 입력 정리 (1218 → 12/18) 후 12/17로 되돌림
+        vals = (pg.input_value("#ksNo"), pg.input_value("#ksKdate"), pg.input_value("#ksKno"),
+                pg.input_value("#ksName"), pg.input_value("#ksPrice"))
+        chk("사진 2장 → AI 5칸: 품번 A013 · 12/18 · 당근 604D · 상품명 · 45,000",
+            vals == ("A013", "12/18", "당근 604D", "하이드로젠 후드 패딩 L 베이지", "45,000"), vals)
+        chk("🤖 AI가 사진 2장을 읽었어요 안내", "AI가 사진 2장을 읽었어요" in pg.evaluate("document.querySelector('.dks-aifill').innerText"),
+            pg.evaluate("document.querySelector('.dks-aifill').innerText"))
+        chk("두 사진이 1·2번 칸에 썸네일로 붙음",
+            pg.evaluate("document.querySelectorAll('#viewKship .dks-slot img').length") == 2 and
+            pg.evaluate("Math.min(...[...document.querySelectorAll('#viewKship .dks-slot img')].map(i=>i.naturalWidth))") > 50)
+        chk("AI 호출 1회 · 사진 2장 · detail high",
+            MOCK["extract"] == 1 and len([c for c in EXTRACT_CALLS[0]["messages"][1]["content"] if c.get("type") == "image_url"]) == 2 and
+            all(c["image_url"].get("detail") == "high" for c in EXTRACT_CALLS[0]["messages"][1]["content"] if c.get("type") == "image_url"),
+            MOCK)
+        chk("AI 요청에 품번·출고 날짜·상품명·판매금액 지시 포함",
+            all(s in EXTRACT_CALLS[0]["messages"][0]["content"] for s in ("no:", "kdate:", "kno:", "name:", "price:")), )
+        chk("지시서 버튼 '📋 출고지시서 만들기' · 아래 안내 한 줄",
+            pg.evaluate("document.querySelector('#ksSubmit').textContent") == "📋 출고지시서 만들기" and
+            "1번(상품 사진)" in pg.evaluate("document.querySelector('.dks-dock .note').textContent"))
+        # 수거 날짜 직접 입력 정리 (1218 → 12/18)
         pg.fill("#ksKdate", "1218")
         pg.locator("#ksKdate").blur()
-        chk("수거 날짜 입력 정리: 1218 → 12/18 · 버튼 라벨에 표시", pg.input_value("#ksKdate") == "12/18" and "12/18" in pg.inner_text("#ksSubmit"))
-        pg.fill("#ksKdate", "12/17")
+        pg.wait_for_timeout(120)
+        chk("출고 날짜 직접 입력 정리: 1218 → 12/18", pg.input_value("#ksKdate") == "12/18", pg.input_value("#ksKdate"))
+        pg.fill("#ksKdate", "")
+        pg.fill("#ksKdate", "12/18")
         pg.locator("#ksKdate").blur()
-        chk("12/17로 되돌림 · 버튼 라벨 12/17", pg.input_value("#ksKdate") == "12/17" and "12/17" in pg.inner_text("#ksSubmit"))
         pg.screenshot(path=str(SHOTS / "05_kship_filled_ko.png"), full_page=True)
+        check_overflow(pg, "3탭 AI 채움")
 
+        # 📋 출고지시서 만들기
         pg.click("#ksSubmit")
-        pg.wait_for_function("window.__dk.ks.dispatches.length === 1", timeout=8000)
-        pg.wait_for_timeout(200)
+        pg.wait_for_function("window.__dk.ks.dispatches.length === 1", timeout=10000)
+        pg.wait_for_timeout(250)
         d0 = pg.evaluate("window.__dk.ks.dispatches[0]")
-        chk("출고지시서 1 생성 (수거번호·12/17·품명·40,000·품번 S001)",
-            (d0["kno"], d0["kdate"], d0["name"], d0["price"], d0["no"]) == ("당근 144동", "12/17", "폴로 옥스포드 셔츠", 40000, "S001"), d0)
-        it1_id = it1["id"]
-        chk("2번 상품 연결(itemId)", d0.get("itemId") == it1_id, (d0.get("itemId"), it1_id))
-        chk("등록 후 폼 접힘 (접기/펼치기 바)", pg.evaluate("!!document.querySelector('.dks-formbar')"))
-
-        # 두 번째 판매 등록
-        pg.click(".dks-formbar")
-        pg.wait_for_selector("#ksKno")
-        pg.set_input_files("#ksFile", str(FX / "sale_pickup.jpg"))
-        pg.wait_for_function("window.__dk.ks.form.ai === 'done' && window.__dk.ks.form.kno === '당근 152동'", timeout=15000)
-        pg.wait_for_timeout(200)
-        chk("AI 자동 추출 2: 당근 152동 · 노스페이스 눕시 패딩 · 130,000",
-            pg.input_value("#ksName") == "노스페이스 눕시 패딩" and pg.input_value("#ksPrice") == "130,000")
-        pg.click("#ksSubmit")
-        pg.wait_for_function("window.__dk.ks.dispatches.length === 2", timeout=8000)
-        pg.wait_for_timeout(300)
-
+        chk("출고지시서 1 생성 (품번 A013 · 당근 604D · 12/18 · 하이드로젠 · 45,000)",
+            (d0["no"], d0["kno"], d0["kdate"], d0["name"], d0["price"]) ==
+            ("A013", "당근 604D", "12/18", "하이드로젠 후드 패딩 L 베이지", 45000), d0)
+        chk("등록 후 폼 접힘 (＋ 판매완료 등록 바)", pg.evaluate("!!document.querySelector('.dks-formbar')"))
+        chk("지시서 카드 — 사진 썸네일·품번·상품명·판매금액·수거번호·출고 날짜·✅ 출고 완료·📤 카톡으로 보내기",
+            pg.evaluate("!!document.querySelector('.dks-doc .dks-docphoto img')") and
+            pg.evaluate("document.querySelector('.dks-doc .dks-bno').textContent") == "A013" and
+            pg.evaluate("document.querySelector('.dks-doc .dks-docnm').textContent") == "하이드로젠 후드 패딩 L 베이지" and
+            "45,000" in pg.evaluate("document.querySelector('.dks-doc .dks-docprice').innerText") and
+            pg.evaluate("document.querySelector('.dks-doc .dks-dockno b').textContent") == "당근 604D" and
+            "박스에 써주세요" in pg.evaluate("document.querySelector('.dks-doc .dks-dockno').innerText") and
+            "12/18 (금)" in pg.evaluate("document.querySelector('.dks-doc .dks-cell').innerText") and
+            pg.evaluate("document.querySelector('.dks-doc .dks-bdone').textContent") == "✅ 출고 완료" and
+            pg.evaluate("document.querySelector('.dks-doc .dks-bkakao').textContent") == "📤 카톡으로 보내기")
+        chk("지시서 카드 사진 = 1번(상품 사진)",
+            pg.evaluate("(document.querySelector('.dks-doc .dks-docphoto img').getAttribute('src')||'').indexOf('data:image') === 0"))
+        chk("수거번호가 카드에서 가장 큰 글씨 (16.5px 이상)",
+            pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.dks-doc .dks-dockno b')).fontSize)") >= 16)
         day_txt = pg.evaluate("document.querySelector('.dks-dayhead').innerText")
-        chk("수거일 12/17 (목) 묶음 · 2건 · 170,000원", "수거일 12/17 (목)" in day_txt and "2건 · 170,000원" in day_txt, day_txt)
-        chk("지시서 카드 2장 (사진·품번·수거번호·판매 금액)",
-            pg.evaluate("document.querySelectorAll('.dks-card').length") == 2 and
-            "40,000" in pg.evaluate("document.querySelectorAll('.dks-card')[0].querySelector('.dks-price').innerText") and
-            "130,000" in pg.evaluate("document.querySelectorAll('.dks-card')[1].querySelector('.dks-price').innerText") and
-            "당근 144동" in pg.evaluate("document.querySelectorAll('.dks-card')[0].innerText") and
-            pg.evaluate("document.querySelectorAll('.dks-card')[0].querySelector('.dks-thumb img').naturalWidth") > 0)
+        chk("수거일별 묶음 — 12/18 (금) · 1건 · 45,000원",
+            "수거일별" in day_txt and "12/18 (금)" in day_txt and "1건 · 45,000원" in day_txt, day_txt)
         pg.screenshot(path=str(SHOTS / "06_kship_sheet_ko.png"), full_page=True)
         check_overflow(pg, "3탭 지시서")
 
+        # 📤 카톡으로 보내기 — 지시서 글 + 1번 상품 사진
+        n_share = pg.evaluate("window.__shared.length")
+        pg.click(".dks-doc [data-dks=kakao]")
+        pg.wait_for_timeout(600)
+        _txt = pg.evaluate("window.__sharedText[window.__sharedText.length-1] || ''")
+        _files = pg.evaluate("JSON.stringify(window.__shared[window.__shared.length-1] || [])")
+        chk("📤 카톡으로 보내기 — 상품 사진 1장 + 지시서 글(A013·당근 604D·45,000원)",
+            pg.evaluate("window.__shared.length") == n_share + 1 and _files.count(".jpg") == 1 and
+            "A013" in _txt and "당근 604D" in _txt and "45,000" in _txt, (_files, _txt))
+
+        # 두 번째 판매 등록 (12/18 · A002 · 당근 152동)
+        pg.click(".dks-formbar")
+        pg.wait_for_selector("#ksNo")
+        pg.set_input_files("#ksFile", [str(FX / "ks_product.jpg"), str(FX / "ks_pickup.jpg")])
+        pg.wait_for_function("window.__dk.ks.form.ai === 'done' && window.__dk.ks.form.no === 'A002'", timeout=20000)
+        pg.wait_for_timeout(200)
+        chk("AI 자동 추출 2: A002 · 당근 152동 · 노스페이스 눕시 패딩 · 130,000",
+            (pg.input_value("#ksNo"), pg.input_value("#ksKno"), pg.input_value("#ksName"), pg.input_value("#ksPrice")) ==
+            ("A002", "당근 152동", "노스페이스 눕시 패딩", "130,000"),
+            (pg.input_value("#ksNo"), pg.input_value("#ksKno"), pg.input_value("#ksName"), pg.input_value("#ksPrice")))
+        pg.click("#ksSubmit")
+        pg.wait_for_function("window.__dk.ks.dispatches.length === 2", timeout=10000)
+        pg.wait_for_timeout(300)
+
+        day_txt = pg.evaluate("document.querySelector('.dks-dayhead').innerText")
+        chk("수거일 12/18 (금) 묶음 · 2건 · 175,000원", "2건 · 175,000원" in day_txt, day_txt)
+        chk("지시서 카드 2장", pg.evaluate("document.querySelectorAll('.dks-doc').length") == 2)
+        d1 = [x for x in pg.evaluate("window.__dk.ks.dispatches") if x["no"] == "A002"][0]
+        chk("2번째 지시서가 2번 상품 다운 A002 와 연결(itemId)", d1.get("itemId") == it2["id"], (d1.get("itemId"), it2["id"]))
+
         # ↩️ 전단계 → 폼 복귀 값 유지 → 다시 지시서
-        pg.locator(".dks-card", has_text="당근 152동").locator("[data-dks=prev]").click()
+        pg.locator(".dks-doc", has_text="당근 152동").locator("[data-dks=prev]").click()
         pg.wait_for_function("window.__dk.ks.dispatches.length === 1 && window.__dk.ks.form.open === true", timeout=8000)
-        chk("↩️ 전단계: 등록 화면 복귀 (값 유지)", pg.input_value("#ksKno") == "당근 152동" and pg.input_value("#ksPrice") == "130,000")
+        chk("↩️ 전단계: 등록 화면 복귀 (품번·수거번호·금액 유지)",
+            pg.input_value("#ksNo") == "A002" and pg.input_value("#ksKno") == "당근 152동" and pg.input_value("#ksPrice") == "130,000")
         pg.click("#ksSubmit")
         pg.wait_for_function("window.__dk.ks.dispatches.length === 2", timeout=8000)
-        pg.wait_for_timeout(200)
+        pg.wait_for_timeout(250)
 
-        # ✅ 출고 완료 1건 → 매출 합산 + 연결된 2번 상품 비움
-        pg.locator(".dks-card", has_text="당근 144동").locator("[data-dks=done]").click()
+        # ✅ 출고 완료 1건 → 매출 합산 (2번 매칭 없는 A013 은 2번 탭 그대로)
+        pg.locator(".dks-doc", has_text="당근 604D").locator("[data-dks=done]").click()
         pg.wait_for_function("window.__dk.ks.dispatches.length === 1 && window.__dk.ks.done.length === 1", timeout=8000)
-        pg.wait_for_timeout(300)
+        pg.wait_for_timeout(400)
         sales = pg.evaluate("window.__dk.ks.sales")
-        chk("출고 완료 1건: 매출 40,000 합산 · 지시서에서 제거", sales["monthTotal"] == 40000 and pg.evaluate("window.__dk.ks.done[0].price") == 40000, sales)
-        pg.wait_for_function("window.__dk.share.items.length === 1 && window.__dk.share.items[0].no === 'A002'", timeout=12000)
-        chk("연결된 2번 상품 다운 항목 비움 (A001 제거 → A002만)", pg.evaluate("window.__dk.share.items.length") == 1)
+        chk("출고 완료 1건: 매출 45,000 합산 · 지시서에서 제거", sales["monthTotal"] == 45000 and
+            pg.evaluate("window.__dk.ks.done[0].price") == 45000, sales)
+        chk("A013 은 2번 상품과 매칭 없음 → 상품 다운 2건 유지", pg.evaluate("window.__dk.share.items.length") == 2,
+            pg.evaluate("window.__dk.share.items.length"))
 
-        # ✅ 출고 완료 2건 → 완료 탭 자동 전환 · 총 판매 금액
-        pg.locator(".dks-card [data-dks=done]").click()
+        # ✅ 출고 완료 2건 → 매출 175,000 · 연결된 2번 상품(A002) 비움 · 완료 탭 자동 전환
+        pg.locator(".dks-doc [data-dks=done]").click()
         pg.wait_for_function("window.__dk.ks.dispatches.length === 0 && window.__dk.ks.done.length === 2", timeout=8000)
         pg.wait_for_timeout(500)
-        pg.wait_for_function("window.__dk.share.items.length === 0", timeout=12000)
-        chk("지시서·2번 상품 다운 모두 비워짐", pg.evaluate("window.__dk.ks.dispatches.length === 0 && window.__dk.share.items.length === 0"))
+        pg.wait_for_function("window.__dk.share.items.length === 1 && window.__dk.share.items[0].no === 'A001'", timeout=15000)
+        chk("연결된 2번 상품 다운 A002 비움 (A001만 남음)", pg.evaluate("window.__dk.share.items.length") == 1)
         chk("완료 탭 자동 전환", pg.evaluate("window.__dk.ks.sub") == "done")
-        chk("완료 매출 2건 · 170,000원", pg.evaluate("document.querySelector('.dks-sumnum').innerText").replace(" ", "").startswith("170,000") and
+        chk("완료 매출 175,000원 (2건)",
+            pg.evaluate("document.querySelector('.dks-sumnum').innerText").replace(" ", "").startswith("175,000") and
             "2건" in pg.evaluate("document.querySelector('.dks-cnt').innerText"),
             pg.evaluate("document.querySelector('.dks-sumnum').innerText"))
-        chk("총 판매 금액 170,000원 · 월 누적", "170,000원" in pg.evaluate("document.querySelector('.dks-sumtotal b').innerText") and
+        chk("총 판매 금액 175,000원 · 월 누적",
+            "175,000원" in pg.evaluate("document.querySelector('.dks-sumtotal b').innerText") and
             "월 누적" in pg.evaluate("document.querySelector('.dks-sumtotal').innerText"))
-        chk("완료 내역 개별 금액 +40,000원 / +130,000원",
-            pg.evaluate("[...document.querySelectorAll('.dks-drow .dks-amt')].map(e=>e.innerText.replace(/\\s/g,'')).join(',')") == "+40,000원,+130,000원")
+        chk("완료 내역 개별 금액 +45,000원 / +130,000원",
+            pg.evaluate("[...document.querySelectorAll('.dks-drow .dks-amt')].map(e=>e.innerText.replace(/\\s/g,'')).join(',')") == "+45,000원,+130,000원")
         chk("완료 후 빈 상태 안내 (출고 완료!)", "출고 완료!" in pg.evaluate("document.querySelector('.dks-empty').innerText"))
         pg.screenshot(path=str(SHOTS / "07_kship_done_ko.png"), full_page=True)
         check_overflow(pg, "3탭 완료")
@@ -545,8 +613,8 @@ def main():
         pg.wait_for_timeout(200)
         _sn = pg.evaluate("document.querySelector('.dks-sumnum') ? document.querySelector('.dks-sumnum').innerText : 'none'")
         _st = pg.evaluate("document.querySelector('.dks-sumtotal b') ? document.querySelector('.dks-sumtotal b').innerText : 'none'")
-        chk("🧹 완료 내역 비우기 (완료 매출 0 · 총 판매 금액 유지 170,000원)",
-            _sn.replace(" ", "").startswith("0") and "170,000원" in _st, (_sn, _st))
+        chk("🧹 완료 내역 비우기 (완료 매출 0 · 총 판매 금액 유지 175,000원)",
+            _sn.replace(" ", "").startswith("0") and "175,000원" in _st, (_sn, _st))
         # 🗑️ 매출 초기화
         pg.click("[data-dks=reset]")
         pg.wait_for_timeout(300)
@@ -558,16 +626,20 @@ def main():
         pg.wait_for_timeout(200)
         if pg.evaluate("!!document.querySelector('.dks-formbar')"):
             pg.click(".dks-formbar")
-        pg.wait_for_selector("#ksKno")
+        pg.wait_for_selector("#ksNo")
+        chk("지시서가 비면 '출고 대기 없음' 안내", "출고 대기 없음" in pg.evaluate("document.querySelector('.dks-emptybox').innerText"))
+        pg.fill("#ksNo", "A099")
         pg.fill("#ksKno", "당근 999동")
-        pg.fill("#ksKdate", "12/18")
+        pg.fill("#ksKdate", "12/19")
         pg.fill("#ksName", "수동 테스트 니트")
         pg.fill("#ksPrice", "5000")
         pg.click("#ksSubmit")
         pg.wait_for_function("window.__dk.ks.dispatches.length === 1", timeout=8000)
-        chk("출고지시서 수동 등록 (12/18)", pg.evaluate("window.__dk.ks.dispatches[0].kdate") == "12/18" and
+        chk("출고지시서 수동 등록 (12/19 · A099 · 5,000)",
+            pg.evaluate("window.__dk.ks.dispatches[0].kdate") == "12/19" and
+            pg.evaluate("window.__dk.ks.dispatches[0].no") == "A099" and
             pg.evaluate("window.__dk.ks.dispatches[0].price") == 5000)
-        pg.locator(".dks-card [data-dks=del]").click()
+        pg.locator(".dks-doc [data-dks=del]").click()
         pg.wait_for_function("window.__dk.ks.dispatches.length === 0", timeout=5000)
         chk("🗑 삭제 → 지시서 비움", pg.evaluate("window.__dk.ks.dispatches.length") == 0)
 
@@ -602,9 +674,24 @@ def main():
         chk("3탭 태국어 (ยอดขาย)", "ยอดขาย" in pg.evaluate("document.getElementById('viewKship').innerText"))
         check_overflow(pg, "3탭 태국어")
         pg.screenshot(path=str(SHOTS / "10_kship_th.png"), full_page=True)
+        # 태국어 등록 폼 — 사진 칸·5칸·안내까지 번역 확인
+        pg.click("[data-dks=sub][data-v=list]")
+        pg.wait_for_timeout(200)
+        if pg.evaluate("!!document.querySelector('.dks-formbar')"):
+            pg.click(".dks-formbar")
+        pg.wait_for_timeout(250)
+        _th = pg.evaluate("document.getElementById('viewKship').innerText")
+        chk("3탭 태국어 폼 — รูปสินค้า · ข้อมูลรับของ · รหัส · วันที่ส่ง · รหัสรับของ · ชื่อสินค้า · ราคาขาย + 안내 번역",
+            all(w in _th for w in ("รูปสินค้า", "ข้อมูลรับของ", "รหัส", "วันที่ส่ง", "รหัสรับของ", "ชื่อสินค้า", "ราคาขาย",
+                                   "แก้เฉพาะช่องที่ผิด", "AI จะเติม 5 ช่อง", "สร้างใบสั่งส่ง")), _th[:300])
+        check_overflow(pg, "3탭 태국어 폼")
+        pg.screenshot(path=str(SHOTS / "10b_kship_form_th.png"), full_page=True)
         pg.click("#langBar button[data-lang=en]")
         pg.wait_for_timeout(300)
-        chk("3탭 영어 (Completed sales)", "Completed sales" in pg.evaluate("document.getElementById('viewKship').innerText"))
+        _en = pg.evaluate("document.getElementById('viewKship').innerText")
+        chk("3탭 영어 폼 — Product photo · Pickup info · Sale amount · Create dispatch sheet",
+            all(w in _en for w in ("Product photo", "Pickup info", "Sale amount", "Create dispatch sheet", "Fix only what is wrong")), _en[:300])
+        pg.screenshot(path=str(SHOTS / "10c_kship_form_en.png"), full_page=True)
         check_overflow(pg, "3탭 영어")
         pg.click("#langBar button[data-lang=ko]")
         pg.wait_for_timeout(200)
@@ -636,7 +723,7 @@ def main():
         cloud_items = fs_list(SHOP + "/items", token)
         sales_doc = fs_req("GET", "shops/%s/sales/main" % SHOP, token)
         month_total = ((sales_doc.get("fields") or {}).get("monthTotal") or {}).get("integerValue")
-        chk("Firestore: 지시서·완료·상품 다운(share) 비워짐", len(cloud_disp) == 0 and len(cloud_done) == 0 and len(cloud_share) == 0,
+        chk("Firestore: 지시서·완료 비워짐 · 상품 다운은 A001 1건", len(cloud_disp) == 0 and len(cloud_done) == 0 and len(cloud_share) == 1,
             (len(cloud_disp), len(cloud_done), len(cloud_share)))
         chk("Firestore: 품번 기록(items) 2건", len(cloud_items) == 2, len(cloud_items))
         chk("Firestore: sales/main 매출 초기화(0) 반영", str(month_total) == "0", sales_doc)

@@ -92,90 +92,139 @@
   #viewCapture .rgrid{margin-top:6px}
   #viewCapture .status{margin:6px 0 0;font-size:11.5px;min-height:0}
 
-  /* ── 3번 탭 · 🚚 당근 출고 (판매 캡처 → 출고지시서 → 출고 완료·매출) ── */
-  .dks-formcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px;display:flex;flex-direction:column;gap:8px;min-width:0}
-  .dks-fch{display:flex;align-items:baseline;gap:7px;min-width:0}
-  .dks-fch h2{margin:0;font-size:15px;font-weight:900;letter-spacing:-.3px;white-space:nowrap;color:var(--text)}
-  .dks-fch h2 .plus{color:var(--accent);margin-right:1px}
-  .dks-fch .sub{margin-left:auto;font-size:10.5px;font-weight:800;color:var(--green);white-space:nowrap}
-  .dks-shotrow{display:flex;align-items:stretch;gap:6px;min-width:0}
-  .dks-shot{flex:1 1 0;min-width:0;height:64px;border-radius:12px;border:1.5px dashed var(--line2);background:var(--input);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;color:var(--text)}
-  .dks-shot .ico{font-size:16px;line-height:1}
-  .dks-shot em{font-style:normal;font-size:9.5px;font-weight:800;color:var(--sub);white-space:nowrap}
-  .dks-shotpic{position:relative;flex:1 1 0;min-width:0;height:64px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
-  .dks-shotpic img{width:100%;height:100%;object-fit:cover;display:block}
-  .dks-shotpic .x{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-size:11px;line-height:20px;text-align:center;padding:0}
-  .dks-addshot{flex:0 0 46px;height:64px;border-radius:12px;border:1.5px dashed var(--line2);background:var(--input);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--sub);font-size:14px;padding:0}
-  .dks-addshot small{font-size:8px;font-weight:900}
-  .dks-ai{display:flex;align-items:center;gap:6px;border:1px solid var(--g-line);background:var(--g-tint);border-radius:11px;padding:7px 9px;min-width:0}
-  .dks-ai b{font-size:11px;font-weight:900;color:var(--g);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-  .dks-ai small{font-size:9.5px;font-weight:700;color:#5E8C72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
-  .dks-ai.warn{border-color:var(--o-line);background:var(--o-tint)}
-  .dks-ai.warn b{color:var(--o-d)}
-  .dks-ai.warn small{color:#A8785A}
-  .dks-formrow{display:flex;gap:7px;align-items:flex-end;min-width:0}
-  .dks-mini{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
-  .dks-mini.dt{flex:0 0 132px}
-  .dks-mini.money{flex:0 0 112px}
-  .dks-lb{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;color:var(--sub);white-space:nowrap}
-  .dks-auto{font-style:normal;font-size:8.5px;font-weight:900;color:var(--o-d);background:var(--o-soft);border:1px solid var(--o-line);border-radius:999px;padding:1px 5px}
-  .dks-mini input{width:100%;min-width:0;height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--input);padding:0 9px;font-size:14px;font-weight:700;color:var(--text)}
-  .dks-mini input:focus{outline:none;border-color:var(--accent);background:var(--card)}
-  .dks-mini input::placeholder{color:var(--dim);font-weight:600;font-size:12px}
+  /* ══════════════════════════════════════════════════════════════════════════
+     3번 탭 · 🚚 당근 출고 v2 — 사진 2장 → AI 5칸 → 📋 출고지시서 → ✅ 출고 완료·매출
+     (확정 시안 work/_karrot_kship_v2_preview/style.css 를 이 앱 팔레트(--o · --card · --line)에 맞춰 옮김)
+     ══════════════════════════════════════════════════════════════════════════ */
+  .dks-sechead{display:flex;align-items:baseline;gap:7px;padding:0 2px;min-width:0}
+  .dks-sechead h2{margin:0;font-size:17px;font-weight:900;letter-spacing:-.4px;white-space:nowrap;color:var(--text)}
+  .dks-hintline{margin:-3px 2px 0;font-size:11.5px;font-weight:700;color:var(--sub);line-height:1.4}
+  .dks-hintline b{color:var(--o-d);font-weight:900}
+  .dks-sechead .right{margin-left:auto;font-size:11.5px;font-weight:900;color:var(--o-d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:6px}
+
+  /* ── 사진 2장 + 🤖 AI ── */
+  .dks-photocard{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:11px;display:flex;flex-direction:column;gap:9px;min-width:0;box-shadow:0 12px 26px -26px rgba(17,24,39,.7)}
+  .dks-photorow{display:flex;gap:8px;align-items:flex-start;min-width:0}
+  .dks-slot{flex:1 1 0;min-width:0;border:0;background:transparent;padding:0;display:flex;flex-direction:column;gap:4px;text-align:center}
+  .dks-slot .ph{position:relative;display:block;width:100%;height:92px;border-radius:12px;overflow:hidden;background:var(--soft)}
+  .dks-slot .ph img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+  .dks-slot.empty .ph{border:1.5px dashed var(--o-line);background:var(--o-tint);display:grid;place-items:center}
+  .dks-slot .ph .ico{font-size:20px;line-height:1;color:var(--o-d)}
+  .dks-slot .ph .n{position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:7px;background:var(--o);color:#fff;font-size:10.5px;font-weight:900;font-style:normal;line-height:1;display:grid;place-items:center;border:1.5px solid #fff;box-shadow:0 2px 6px rgba(17,24,39,.18)}
+  .dks-slot .lbl{font-size:11px;font-weight:800;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dks-slot .x{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0;border:0}
+  .dks-aifill{display:flex;align-items:center;gap:8px;background:var(--o-tint);border:1.5px solid var(--o-line);border-radius:13px;padding:7px 10px;min-width:0}
+  .dks-aifill .ic{width:24px;height:24px;flex:0 0 auto;border-radius:8px;background:var(--card);border:1.5px solid var(--o-line);display:grid;place-items:center;font-size:13px;line-height:1}
+  .dks-aifill .tx{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .dks-aifill b{font-size:12px;font-weight:900;color:var(--o-d);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dks-aifill small{font-size:10px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dks-aifill.warn{background:var(--soft);border-color:var(--line2)}
+  .dks-aifill.warn b{color:var(--sub)}
+
+  /* ── 고칠 칸 (품번 · 출고 날짜 · 수거번호 · 상품명 · 판매금액) ── */
+  .dks-editcard{background:var(--card);border:1.5px solid var(--o-line);border-radius:18px;padding:11px;display:flex;flex-direction:column;gap:9px;min-width:0;box-shadow:0 14px 28px -26px rgba(225,94,6,.9)}
+  .dks-ech{display:flex;align-items:center;gap:6px;min-width:0}
+  .dks-ech h3{margin:0;font-size:13.5px;font-weight:900;letter-spacing:-.3px;white-space:nowrap;color:var(--text)}
+  .dks-ech .auto2{margin-left:auto;font-size:9.5px;font-weight:900;color:var(--o-d);background:var(--o-soft);border-radius:999px;padding:2px 7px;line-height:1.2;white-space:nowrap}
+  .dks-row2{display:flex;gap:8px;align-items:flex-end;min-width:0}
+  .dks-fld{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 0}
+  .dks-fld>span{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;color:var(--sub);white-space:nowrap}
+  .dks-fld>span i{font-style:normal;font-size:9px;font-weight:900;color:var(--o-d);background:var(--o-soft);border-radius:999px;padding:1px 5px;line-height:1.2}
+  .dks-fld .inwrap{position:relative;display:flex;align-items:center;min-width:0}
+  .dks-fld input{width:100%;min-width:0;height:44px;border:1.5px solid var(--o-line);border-radius:11px;background:var(--input);padding:0 10px;font-size:14.5px;font-weight:900;color:var(--text);letter-spacing:-.2px;outline:none}
+  .dks-fld input:focus{border-color:var(--accent);background:var(--card)}
+  .dks-fld input::placeholder{color:var(--dim);font-weight:700;font-size:12.5px}
+  .dks-fld.no{flex:1 1 0}
+  .dks-fld.no input{color:var(--o-d);letter-spacing:0}
+  .dks-fld.date{flex:0 0 150px}
+  .dks-fld.kno input{color:var(--o-d);letter-spacing:.2px}
+  .dks-fld.money input{text-align:right;padding-right:42px}
+  .dks-fld .unit{position:absolute;right:9px;font-style:normal;font-size:11px;font-weight:800;color:var(--sub);pointer-events:none}
   .dks-dtwrap{display:flex;gap:5px;min-width:0}
-  .dks-dtwrap input{flex:1 1 auto;min-width:0;text-align:center;padding:0 6px;font-size:14px;letter-spacing:-.2px}
-  .dks-cal{position:relative;flex:0 0 40px;height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;line-height:1;display:grid;place-items:center;padding:0;overflow:hidden;cursor:pointer}
-  .dks-cal .dks-cal-ic{pointer-events:none;font-size:16px;line-height:1}
-  /* 진짜 달력 칸 — 📅 버튼 위를 그대로 덮는다(투명). 탭하면 OS 기본 달력이 100% 열린다 */
+  .dks-dtwrap .inwrap{flex:1 1 auto}
+  .dks-dtwrap input{text-align:center;padding:0 4px;font-size:15px;letter-spacing:.3px}
+  .dks-cal{position:relative;flex:0 0 44px;width:44px;height:44px;border-radius:11px;border:1.5px solid var(--o-line);background:var(--o-soft);color:var(--o-d);display:grid;place-items:center;padding:0;overflow:hidden;cursor:pointer}
+  .dks-cal .dks-cal-ic{pointer-events:none;display:grid;place-items:center;line-height:1}
+  .dks-cal .dks-cal-ic svg{display:block}
+  /* 진짜 달력 칸 — 달력 버튼 위를 그대로 덮는다(투명). 탭하면 OS 기본 달력이 100% 열린다 */
   .dks-cal .dks-datein{position:absolute;inset:-2px;width:auto;height:auto;opacity:0;cursor:pointer;border:0;padding:0;margin:0;background:transparent;z-index:2}
   .dks-cal:active{background:var(--soft)}
-  .dks-inwrap{position:relative;display:flex;align-items:center;min-width:0}
-  .dks-inwrap input{padding-right:24px;text-align:right}
-  .dks-inwrap .unit{position:absolute;right:8px;font-style:normal;font-size:10.5px;font-weight:800;color:var(--dim);pointer-events:none}
-  .dks-submit{width:100%;height:46px;border-radius:13px;background:linear-gradient(155deg,#1B7A40,#0F5132);color:#fff;font-size:14.5px;font-weight:900;letter-spacing:-.3px;box-shadow:0 10px 20px -14px rgba(15,81,50,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
-  .dks-submit:active{transform:scale(.99)}
-  .dks-submit:disabled{opacity:.6}
-  .dks-formbar{width:100%;display:flex;align-items:center;gap:7px;background:var(--g-soft);border:1.5px solid var(--g-line);border-radius:14px;padding:11px 12px;text-align:left;min-width:0}
-  .dks-formbar b{font-size:13.5px;font-weight:900;color:var(--g);white-space:nowrap}
-  .dks-formbar b .plus{color:var(--accent);margin-right:3px}
+
+  /* ── 📋 출고지시서 만들기 ── */
+  .dks-dock{display:flex;flex-direction:column;gap:6px;padding-top:2px;min-width:0}
+  .dks-dock .note{margin:0;text-align:center;font-size:10.5px;font-weight:800;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dks-cta{width:100%;height:58px;border:0;border-radius:16px;background:linear-gradient(155deg,#FF8235,#FF6F0F);color:#fff;font-size:17px;font-weight:900;letter-spacing:-.3px;box-shadow:0 14px 24px -16px rgba(255,111,15,.95);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
+  .dks-cta:active{transform:scale(.99)}
+
+  /* ── 접힌 등록 바 (지시서를 만든 뒤) ── */
+  .dks-formbar{width:100%;display:flex;align-items:center;gap:7px;background:var(--o-tint);border:1.5px dashed var(--o-line);border-radius:14px;padding:11px 12px;text-align:left;min-width:0}
+  .dks-formbar b{font-size:13.5px;font-weight:900;color:var(--o-d);white-space:nowrap}
+  .dks-formbar b .plus{color:var(--o);margin-right:3px}
   .dks-formbar small{font-size:10.5px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-  .dks-formbar i{margin-left:auto;font-style:normal;color:var(--g);font-size:17px;font-weight:900;flex:none}
-  .dks-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-  .dks-step{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1.5px solid var(--line);background:var(--card);border-radius:13px;padding:8px 10px;min-width:0;text-align:left}
-  .dks-step .sl{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:900;letter-spacing:-.3px;white-space:nowrap}
-  .dks-step .sl i{font-style:normal;font-size:10px;font-weight:900;color:var(--g);background:var(--g-soft);border-radius:999px;padding:1px 6px;min-width:18px;text-align:center}
-  .dks-step .dks-sth{font-size:9.5px;font-weight:700;color:var(--dim);white-space:nowrap}
-  .dks-step.on{border-color:transparent;background:linear-gradient(155deg,#1B7A40,#0F5132);color:#fff;box-shadow:0 10px 20px -16px rgba(15,81,50,.95)}
-  .dks-step.on .sl i{background:rgba(255,255,255,.24);color:#fff}
-  .dks-step.on .dks-sth{color:rgba(255,255,255,.82)}
-  .dks-dayhead{display:flex;align-items:baseline;gap:7px;padding:1px 2px 0;min-width:0}
-  .dks-dayhead b{font-size:13.5px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;color:var(--text)}
-  .dks-dayhead span{font-size:11px;font-weight:800;color:var(--green);white-space:nowrap;margin-left:auto}
-  .dks-card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:9px;display:flex;flex-direction:column;gap:7px;min-width:0;box-shadow:0 10px 22px -22px rgba(17,24,39,.55)}
-  .dks-top{display:flex;gap:9px;min-width:0}
-  .dks-thumb{flex:none;width:60px;height:64px;border-radius:11px;overflow:hidden;background:var(--soft)}
-  .dks-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-  .dks-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-  .dks-l1{display:flex;align-items:center;gap:5px;min-width:0}
-  .dks-no{font-size:10.5px;font-weight:900;color:var(--g);background:var(--g-soft);border-radius:999px;padding:1px 7px;white-space:nowrap}
-  .dks-dt{font-size:10.5px;font-weight:800;color:var(--sub);white-space:nowrap;margin-left:auto}
-  .dks-nm{margin:0;font-size:13.5px;font-weight:900;letter-spacing:-.2px;line-height:1.25;color:var(--text);word-break:keep-all;overflow-wrap:anywhere}
-  .dks-kno{display:flex;align-items:baseline;gap:4px;min-width:0}
-  .dks-kno i{font-style:normal;font-size:9.5px;font-weight:900;color:#5E8C72;white-space:nowrap}
-  .dks-kno b{font-size:14px;font-weight:900;color:var(--g);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .dks-price{display:flex;align-items:baseline;gap:6px;border-top:1px dashed var(--line);padding-top:6px;min-width:0}
-  .dks-plab{font-size:10.5px;font-weight:900;color:#B08453;white-space:nowrap}
-  .dks-price b{margin-left:auto;font-size:21px;font-weight:900;color:var(--o-d);letter-spacing:-.7px;line-height:1.1;white-space:nowrap}
-  .dks-price b em{font-style:normal;font-size:12px;font-weight:800;color:#B08453;letter-spacing:0;margin-left:2px}
-  .dks-acts{display:grid;grid-template-columns:1fr 1.35fr 46px;gap:6px}
-  .dks-kb{height:42px;border-radius:11px;font-size:12.5px;font-weight:900;letter-spacing:-.3px;white-space:nowrap;padding:0 4px}
-  .dks-kb.prev{background:var(--soft);color:var(--sub)}
-  .dks-kb.done{background:linear-gradient(155deg,#1B7A40,#0F5132);color:#fff;box-shadow:0 8px 16px -12px rgba(15,81,50,.9)}
-  .dks-kb.del{background:var(--red-soft);color:var(--red);font-size:14px;padding:0}
+  .dks-formbar i{margin-left:auto;font-style:normal;color:var(--o-d);font-size:17px;font-weight:900;flex:none}
+
+  /* ── 지시서 / 매출 전환 ── */
+  .dks-switch{display:flex;gap:6px;min-width:0}
+  .dks-switch button{flex:1 1 0;min-width:0;height:36px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--sub);font-size:11.5px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+  .dks-switch button i{font-style:normal;font-size:10px;font-weight:900;opacity:.9;margin-left:1px}
+  .dks-switch button.on{border-color:transparent;background:linear-gradient(155deg,#1B7A40,#0F5132);color:#fff;box-shadow:0 8px 18px -16px rgba(15,81,50,.95)}
+
+  /* ── 수거일별 묶음 ── */
+  .dks-dayhead{display:flex;align-items:baseline;gap:6px;padding:3px 3px 0;min-width:0}
+  .dks-dayhead b{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;color:var(--text)}
+  .dks-dayhead b .dks-cal-ic{color:var(--o-d);display:grid;place-items:center;line-height:1}
+  .dks-dayhead b .dks-cal-ic svg{display:block}
+  .dks-dayhead span{margin-left:auto;font-size:11px;font-weight:900;color:var(--o-d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:6px}
+  .dks-okstrip{display:flex;align-items:center;gap:7px;background:rgba(22,128,60,.09);border:1.5px solid rgba(22,128,60,.24);border-radius:13px;padding:8px 11px;font-size:11.5px;font-weight:900;color:#1B7A40;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .dks-okstrip .ok{width:18px;height:18px;flex:0 0 auto;border-radius:50%;background:#16803C;color:#fff;font-size:11px;font-weight:900;line-height:1;display:grid;place-items:center}
+
+  /* ── 출고지시서 카드 ── */
+  .dks-doc{background:var(--card);border:1.5px solid var(--o-line);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0;box-shadow:0 18px 34px -30px rgba(225,94,6,.85)}
+  .dks-doch{display:flex;align-items:center;gap:6px;min-width:0}
+  .dks-doctag{font-size:10px;font-weight:900;letter-spacing:.1px;color:#fff;background:var(--o);border-radius:7px;padding:3px 7px;line-height:1.15;white-space:nowrap}
+  .dks-docdt{margin-left:auto;font-size:11.5px;font-weight:900;color:var(--o-d);background:var(--o-soft);border:1.5px solid var(--o-line);border-radius:999px;padding:3px 9px;white-space:nowrap}
+  .dks-docmain{display:flex;gap:10px;min-width:0}
+  .dks-docphoto{flex:0 0 auto;width:96px;height:120px;border-radius:13px;overflow:hidden;background:var(--soft);position:relative;display:grid;place-items:center}
+  .dks-docphoto img{width:100%;height:100%;object-fit:cover;display:block}
+  .dks-docphoto .noimg{font-size:26px;line-height:1;opacity:.55}
+  .dks-docinfo{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:5px}
+  .dks-docl1{display:flex;align-items:center;gap:6px;min-width:0}
+  .dks-bno{font-size:13px;font-weight:900;letter-spacing:.2px;color:var(--o-d);background:var(--o-soft);border:1.5px solid var(--o-line);border-radius:9px;padding:2px 8px;line-height:1.2;white-space:nowrap}
+  .dks-docnm{margin:0;font-size:14px;font-weight:900;letter-spacing:-.3px;line-height:1.25;color:var(--text);word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .dks-docprice{display:flex;align-items:baseline;gap:4px;background:var(--o-tint);border:1.5px solid var(--o-line);border-radius:11px;padding:3px 8px;min-width:0}
+  .dks-docprice .pl{font-size:10px;font-weight:900;color:var(--mut);white-space:nowrap}
+  .dks-docprice b{margin-left:auto;font-size:19px;font-weight:900;color:var(--o-d);letter-spacing:-.7px;line-height:1.2;white-space:nowrap}
+  .dks-docprice b em{font-style:normal;font-size:11.5px;font-weight:800;color:var(--mut);letter-spacing:0;margin-left:1px}
+  .dks-dockno{display:flex;align-items:center;gap:7px;height:46px;padding:0 10px;border-radius:12px;background:var(--o-tint);border:1.5px solid var(--o-line);min-width:0}
+  .dks-dockno i{font-style:normal;font-size:10px;font-weight:900;color:var(--mut);white-space:nowrap;flex:none}
+  .dks-dockno b{font-size:16.5px;font-weight:900;color:var(--o-d);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dks-dockno .warn{margin-left:auto;font-size:9.5px;font-weight:800;color:var(--mut);white-space:nowrap;flex:none}
+  .dks-docgrid{display:grid;grid-template-columns:1fr;gap:7px}
+  .dks-cell{background:var(--input);border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;gap:1px;min-width:0}
+  .dks-cell i{font-style:normal;font-size:9.5px;font-weight:800;color:var(--mut);white-space:nowrap}
+  .dks-cell b{font-size:13px;font-weight:900;color:var(--ink2);letter-spacing:-.2px;white-space:nowrap}
+  .dks-cell b em{font-style:normal;color:var(--o-d)}
+  .dks-docbtns{display:flex;flex-direction:column;gap:6px}
+  .dks-bdone{height:54px;border:0;border-radius:15px;background:linear-gradient(155deg,#1FA152,#16803C);color:#fff;font-size:16.5px;font-weight:900;letter-spacing:-.2px;box-shadow:0 12px 22px -16px rgba(22,128,60,.95);white-space:nowrap}
+  .dks-bdone:active{transform:scale(.99)}
+  .dks-bkakao{height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--sub);font-size:12px;font-weight:900;white-space:nowrap}
+  .dks-docfoot{margin:0;font-size:10.5px;font-weight:800;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dks-docmini{display:flex;gap:6px;justify-content:flex-end;min-width:0}
+  .dks-docmini button{height:26px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--dim);font-size:10px;font-weight:800;padding:0 9px;white-space:nowrap}
+  .dks-docmini button.del{color:var(--red);border-color:var(--red-soft);background:var(--red-soft)}
+
+  /* ── 출고 대기 없음 ── */
+  .dks-emptybox{display:flex;align-items:center;gap:9px;border:1.5px dashed var(--line2);background:var(--card);border-radius:16px;padding:11px 13px;min-width:0}
+  .dks-emptybox .ico{font-size:22px;line-height:1;flex:none}
+  .dks-emptybox .tx{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .dks-emptybox b{font-size:12.5px;font-weight:900;color:var(--ink2);white-space:nowrap}
+  .dks-emptybox small{font-size:10.5px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ── ✅ 매출(완료) 화면 ── */
   .dks-sumcard{background:var(--card);border:1.5px solid var(--g-line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:5px;min-width:0;box-shadow:0 12px 24px -22px rgba(15,81,50,.8)}
   .dks-sumh{display:flex;align-items:center;gap:6px;min-width:0}
   .dks-ttl{font-size:12.5px;font-weight:900;color:var(--ink2);white-space:nowrap}
-  .dks-cnt{font-size:10px;font-weight:900;color:#fff;background:var(--g);border-radius:999px;padding:2px 7px;white-space:nowrap}
+  .dks-cnt{font-size:10px;font-weight:900;color:#fff;background:#16803C;border-radius:999px;padding:2px 7px;white-space:nowrap}
   .dks-reset{margin-left:auto;font-size:10.5px;font-weight:800;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:4px 8px;white-space:nowrap;background:var(--card)}
   .dks-sumnum{display:flex;align-items:baseline;gap:4px;font-size:33px;font-weight:900;letter-spacing:-1.4px;color:var(--o-d);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dks-sumnum em{font-style:normal;font-size:14px;font-weight:900;color:var(--sub);letter-spacing:0}
@@ -187,15 +236,25 @@
   .dks-donehead b{font-size:13px;font-weight:900;white-space:nowrap}
   .dks-cnt2{font-size:10.5px;font-weight:800;color:var(--mut);white-space:nowrap}
   .dks-clear{margin-left:auto;font-size:10.5px;font-weight:800;color:var(--red);border:1px solid var(--red-soft);background:var(--red-soft);border-radius:999px;padding:4px 8px;white-space:nowrap}
+  .dks-drow{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:7px 9px;min-width:0}
+  .dks-thumb{flex:none;width:44px;height:54px;border-radius:10px;overflow:hidden;background:var(--soft)}
+  .dks-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .dks-dmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .dks-dmain b{font-size:13px;font-weight:900;color:var(--text);letter-spacing:-.2px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dks-dmain span{font-size:10.5px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dks-amt{font-size:15.5px;font-weight:900;color:#16803C;letter-spacing:-.4px;white-space:nowrap}
+  .dks-amt small{font-size:10.5px;font-weight:800;color:#4E8C63;margin-left:1px}
   .dks-empty{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:1.5px dashed var(--g-line);background:var(--g-tint);border-radius:15px;padding:20px 12px}
   .dks-empty .ico{font-size:28px;line-height:1.15}
   .dks-empty b{font-size:15px;font-weight:900;color:var(--g);letter-spacing:-.3px}
   .dks-empty .sub{font-size:11.5px;font-weight:700;color:#4E8C63;line-height:1.45;white-space:pre-line}
   .dks-emptynote{text-align:center;font-size:11.5px;font-weight:700;color:var(--mut);padding:8px 0}
-  .dks-drow{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:7px 9px;min-width:0}
-  .dks-drow .dks-thumb{width:44px;height:54px;border-radius:10px}
-  .dks-dmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-  .dks-dmain b{font-size:13px;font-weight:900;color:var(--text);letter-spacing:-.2px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .dks-dmain span{font-size:10.5px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .dks-amt{font-size:15.5px;font-weight:900;color:var(--green);letter-spacing:-.4px;white-space:nowrap}
-  .dks-amt small{font-size:10.5px;font-weight:800;color:#4E8C63;margin-left:1px}
+  @media (prefers-color-scheme: dark){
+    .dks-okstrip{background:rgba(74,222,128,.12);border-color:#2F6B4B;color:#8DE0AA}
+    .dks-okstrip .ok{background:#16803C}
+    .dks-amt{color:#7FD79C}
+    .dks-amt small{color:#8DE0AA}
+    .dks-empty b{color:#8DE0AA}
+    .dks-empty .sub{color:#8DE0AA}
+    .dks-fld.no input,.dks-fld.kno input{color:var(--o)}
+  }
