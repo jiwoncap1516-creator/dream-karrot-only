@@ -434,6 +434,12 @@ def main():
             geo["calW"] >= 36 and geo["calH"] >= 38, geo)
         chk("📅 투명 달력 칸이 버튼 전체를 덮음 (탭 영역 100%)",
             geo is not None and geo["inpW"] >= geo["calW"] and geo["inpH"] >= geo["calH"], geo)
+        _hit = pg.evaluate("""() => {
+          const cal = document.querySelector('.dks-cal'); const a = cal.getBoundingClientRect();
+          const el = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2);
+          return el ? (el.id || el.tagName) : '';
+        }""")
+        chk("📅 가운데를 누르면 투명 달력 칸이 탭을 받음 (elementFromPoint)", _hit == "ksDatePick", _hit)
 
         # 달력에서 고른 값 → #ksKdate 에 MM/DD 로 바로 반영
         pg.fill("#ksDatePick", "2026-12-20")
