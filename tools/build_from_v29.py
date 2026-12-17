@@ -286,6 +286,41 @@ ADD = {
     "사진은 지시서 카드에 붙어요": ("รูปจะติดบนการ์ดใบสั่งส่ง", "Photos still go on the sheet card"),
     "품번 · 출고 날짜 · 수거번호 · 상품명 · 금액": ("รหัส · วันที่ส่ง · รหัสรับของ · ชื่อสินค้า · ราคา", "Code · date · pickup no. · name · price"),
     "품번 · 출고 날짜 · 수거번호 · 상품명 · 금액을 채웠어요": ("เติมรหัส · วันที่ส่ง · รหัสรับของ · ชื่อสินค้า · ราคา แล้ว", "Filled in code, date, pickup no., name and price"),
+    # 3번 탭 · v4 (날짜별 분류 · 자체 매출 집계 · 📊 매출확인 · ✏️수정/🗑️삭제/↩️복구)
+    "출고 집계": ("สรุปการส่ง", "Shipping summary"),
+    "출고 현황": ("สถานะการส่ง", "Shipping"),
+    "📊 매출확인": ("📊 ตรวจยอดขาย", "📊 Sales"),
+    "오늘 출고": ("ส่งวันนี้", "Today ship"),
+    "전체 지시서": ("ใบสั่งส่งทั้งหมด", "All sheets"),
+    "날짜 없음": ("ไม่มีวันที่", "No date"),
+    "✏️ 지시서 수정 중": ("✏️ กำลังแก้ใบสั่งส่ง", "✏️ Editing sheet"),
+    "✏️ 수정 저장": ("✏️ บันทึกการแก้", "✏️ Save edit"),
+    "✏️ 수정": ("✏️ แก้ไข", "✏️ Edit"),
+    "🗑️ 삭제": ("🗑️ ลบ", "🗑️ Delete"),
+    "↩️ 방금 {n}건 복구": ("↩️ กู้คืน {n} รายการล่าสุด", "↩️ Restore {n}"),
+    "전체 출고완료 매출": ("ยอดขายที่ส่งแล้วทั้งหมด", "All completed sales"),
+    "📅 기간조회 매출": ("📅 ยอดขายตามช่วงเวลา", "📅 Sales by period"),
+    "시작일": ("วันเริ่ม", "From"),
+    "종료일": ("วันสิ้นสุด", "To"),
+    "기간 합계": ("รวมช่วงที่เลือก", "Period total"),
+    "시작일이 종료일보다 늦어요": ("วันเริ่มช้ากว่าวันสิ้นสุด", "Start is later than end"),
+    "이 기간에는 출고완료가 없어요": ("ช่วงนี้ยังไม่มีการส่งที่เสร็จ", "No completed shipments in this period"),
+    "📆 날마다 매출": ("📆 ยอดขายรายวัน", "📆 Daily sales"),
+    "출고완료된 매출이 없어요": ("ยังไม่มียอดขายที่ส่งเสร็จ", "No completed sales yet"),
+    # 2번 탭 · ✏️수정/🗑️삭제/↩️복구
+    "상품 수정": ("แก้ไขสินค้า", "Edit item"),
+    "가단(cm)": ("รอบอก(cm)", "Chest (cm)"),
+    "총장(cm)": ("ความยาว(cm)", "Length (cm)"),
+    "방금 삭제한 상품 복구 ({n}건)": ("กู้คืนสินค้าที่เพิ่งลบ ({n})", "Restore deleted ({n})"),
+    "삭제했어요 · ↩️ 복구로 되돌릴 수 있어요": ("ลบแล้ว · กด ↩️ กู้คืนเพื่อย้อนกลับ", "Deleted · use ↩️ Undo to restore"),
+    "↩️ 되돌렸어요": ("↩️ คืนกลับแล้ว", "↩️ Restored"),
+    "✏️ 상품을 수정했어요": ("✏️ แก้ไขสินค้าแล้ว", "✏️ Item updated"),
+    "수정을 저장하지 못했어요 · 연결을 확인해 주세요": ("บันทึกการแก้ไม่สำเร็จ · ตรวจการเชื่อมต่อ", "Could not save edit · check connection"),
+    "복구하지 못했어요 · 잠시 뒤 다시 눌러 주세요": ("กู้คืนไม่สำเร็จ · ลองใหม่อีกครั้ง", "Could not restore · try again"),
+    # 1번 탭 · ↩️ 사진 복구
+    "↩️ 방금 지운 사진 복구": ("↩️ กู้คืนรูปที่เพิ่งลบ", "↩️ Restore cleared photos"),
+    "↩️ 방금 지운 사진 복구 ({n}장)": ("↩️ กู้คืนรูปที่เพิ่งลบ ({n} รูป)", "↩️ Restore cleared photos ({n})"),
+    "✏️ 지시서를 수정했어요": ("✏️ แก้ไขใบสั่งส่งแล้ว", "✏️ Sheet updated"),
 }
 for ko, (th, en) in ADD.items():
     TH[ko] = th
@@ -814,7 +849,7 @@ script = must_replace(script,
 # 함수 자체가 null-guard 라 그대로 둔다.
 
 # (r2) 테스트·검증용 핸들 (이 폰 화면에는 영향 없음)
-script = must_replace(script, "  bootSync();\n", "  window.__dk = { state: state, share: share, ks: ks, sync: sync, cloud: sync, readAIKey: readAIKey, items: function () { return items; }, photos: function () { return photos; }, cuts: function () { return cuts; } };\n  bootSync();\n")
+script = must_replace(script, "  bootSync();\n", "  window.__dk = { state: state, share: share, ks: ks, sync: sync, cloud: sync, readAIKey: readAIKey, items: function () { return items; }, photos: function () { return photos; }, cuts: function () { return cuts; }, ksNormDate: ksNormDate, ksDateGroups: ksDateGroups, ksStatsCalc: ksStatsCalc, ksDoneDateKey: ksDoneDateKey, ksIsoLabel: ksIsoLabel, renderKs: renderKs, renderShare: renderShare, ksSalesOpen: ksSalesOpen, ksStartEdit: ksStartEdit, shareUndo: shareUndo };\n  bootSync();\n")
 
 # (s) Firestore 경로 — shops/dream → shops/dream-karrot-only (SHOP)
 script = script.replace("'shops', 'dream'", "'shops', SHOP")

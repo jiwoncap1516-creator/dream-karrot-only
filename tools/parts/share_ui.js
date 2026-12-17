@@ -60,6 +60,7 @@
   function renderShare(force) {
     var box = $('shList');
     if (!box) return;
+    paintShareUndo();
     var rows = shareRowsVisible();
     var sig = shareSigCalc();
     if (!force && sig === share.sig) { shareSelPaint(); return; }
@@ -234,12 +235,18 @@
     top.appendChild(ck);
     top.appendChild(h('b', 'sno', x.no ? noLabel(x.no) : T('품번 없음')));
     top.appendChild(h('span', 'stm', shareTime(x.ts) + (x.n ? ' · ' + T('{n}장', { n: x.n }) : '')));
+    var eb = h('button', 'mini', '✏️');
+    eb.type = 'button';
+    eb.title = T('✏️ 수정');
+    eb.setAttribute('aria-label', T('✏️ 수정'));
+    eb.style.marginLeft = 'auto';
+    eb.addEventListener('click', function () { shareEditOpen(x); });
+    top.appendChild(eb);
     var db = h('button', 'mini', '🗑');
     db.type = 'button';
     db.title = T('삭제');
     db.setAttribute('aria-label', T('삭제'));
-    db.style.marginLeft = 'auto';
-    db.addEventListener('click', function () { shareDelete(x); });
+    db.addEventListener('click', function () { shareDeleteUndo(x); });
     top.appendChild(db);
     el.appendChild(top);
 
@@ -277,3 +284,115 @@
     return el;
   }
   var descOpen = {};
+
+  /* ══════════════════ 2번 탭 ✏️ 수정 · 🗑 삭제 → ↩️ 복구 ══════════════════
+     공용 저장소(shops/{SHOP}/share) 안의 이 앱 상품만 바꾼다. 삭제는 그 상품 문서와 사진 문서를 통째로 스냅샷해 둔 뒤
+     지우고, [↩️ 복구]를 누르면 같은 id 로 문서·사진을 그대로 다시 쓴다. */
+  var shareUndo = [];
+  function paintShareUndo() {
+    var b = $('shUndo');
+    if (!b) return;
+    b.hidden = !shareUndo.length;
+    if (shareUndo.length) b.title = T('방금 삭제한 상품 복구 ({n}건)', { n: shareUndo.length });
+  }
+  function shareDeleteUndo(x) {
+    if (!window.confirm(T('{no} 을(를) 지울까요?', { no: noLabel(x.no) || '' }))) return;
+    if (share.mode !== 'live' || !sync.fs) { toast('공용 저장소에 연결된 뒤에 바꿀 수 있어요'); return; }
+    var id = x.id;
+    var snap = { id: id, doc: null, photos: [] };
+    var getDocP = sync.fs.getDoc ? sync.fs.getDoc(shareDocRef(id)) : Promise.resolve(null);
+    Promise.resolve(getDocP).then(function (d) {
+      snap.doc = (d && d.exists && d.exists()) ? (d.data() || {}) : null;
+      return sync.fs.getDocs(sharePhotoColRef(id));
+    }).then(function (qs) {
+      var ops = [];
+      qs.forEach(function (d) {
+        snap.photos.push({ id: d.id, data: d.data() || {} });
+        ops.push(sync.fs.deleteDoc(d.ref));
+      });
+      return Promise.all(ops);
+    }).then(function () {
+      if (!snap.doc) throw new Error('missing');
+      return sync.fs.deleteDoc(shareDocRef(id));
+    }).then(function () {
+      shareUndo.push(snap);
+      if (shareUndo.length > 5) shareUndo.shift();
+      delete share.photos[id]; delete share.rows[id]; delete sharePick[id];
+      share.items = share.items.filter(function (it) { return it.id !== id; });
+      share.sig = '';
+      renderShare(true);
+      toast('삭제했어요 · ↩️ 복구로 되돌릴 수 있어요');
+    }, function () {
+      toast('삭제하지 못했어요 · 잠시 뒤 다시 눌러 주세요');
+    });
+  }
+  function shareItemFromDoc(id, o) {
+    return {
+      id: id, no: o.no || '', price: +o.price || 0, note: o.note || '', name: o.name || '',
+      chest: o.chest || '', len: o.len || '', size: o.size || '', desc: o.desc || '',
+      ts: +o.ts || 0, at: +o.at || 0, uid: o.uid || '', n: +o.n || 0,
+      done: !!o.done, doneAt: +o.doneAt || 0, aiAt: +o.aiAt || 0, aiSex: o.aiSex || '',
+      bjq: +o.bjq || 0, kno: o.kno || '', kdt: o.kdt || '',
+      ths: Array.isArray(o.ths) ? o.ths.filter(Boolean) : []
+    };
+  }
+  function shareUndoDo() {
+    var snap = shareUndo[shareUndo.length - 1];
+    if (!snap) { toast('복구할 내역이 없어요'); return; }
+    if (share.mode !== 'live' || !sync.fs) { toast('공용 저장소에 연결된 뒤에 바꿀 수 있어요'); return; }
+    var chain = Promise.resolve();
+    if (snap.doc) {
+      chain = chain.then(function () { return sync.fs.setDoc(shareDocRef(snap.id), snap.doc); });
+    }
+    (snap.photos || []).forEach(function (p) {
+      chain = chain.then(function () {
+        return sync.fs.setDoc(sync.fs.doc(sync.db, 'shops', SHOP, 'share', snap.id, 'photos', p.id), p.data);
+      });
+    });
+    chain.then(function () {
+      shareUndo.pop();
+      delete share.rows[snap.id]; delete share.photos[snap.id];
+      if (snap.doc && !share.items.some(function (it) { return it.id === snap.id; })) {
+        share.items = [shareItemFromDoc(snap.id, snap.doc)].concat(share.items);
+      }
+      share.sig = '';
+      renderShare(true);
+      toast('↩️ 되돌렸어요');
+    }, function () {
+      toast('복구하지 못했어요 · 잠시 뒤 다시 눌러 주세요');
+      paintShareUndo();
+    });
+  }
+  /* ✏️ 상품 수정 — 품번·상품명·가단·총장·사이즈를 대시보드에 바로 저장(merge) */
+  function shareEditOpen(x) {
+    $('shEditId').value = x.id;
+    $('shEditNo').value = x.no || '';
+    $('shEditName').value = shareNameOf(x);
+    $('shEditChest').value = numOk(shareChestOf(x)) ? fmtCm(shareChestOf(x)) : '';
+    $('shEditLen').value = numOk(shareLenOf(x)) ? fmtCm(shareLenOf(x)) : '';
+    $('shEditSize').value = shareSizeOf(x);
+    openSheet('shEditSheet');
+  }
+  function shareEditSubmit() {
+    var id = $('shEditId').value;
+    var x = null;
+    for (var i = 0; i < share.items.length; i++) if (share.items[i].id === id) { x = share.items[i]; break; }
+    if (!x) { closeSheet('shEditSheet'); return; }
+    var clean = function (v) { return String(v || '').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'); };
+    var patch = {
+      no: String($('shEditNo').value || '').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 12).toUpperCase(),
+      name: String($('shEditName').value || '').trim().slice(0, 80),
+      chest: clean($('shEditChest').value),
+      len: clean($('shEditLen').value),
+      size: String($('shEditSize').value || '').trim().slice(0, 12)
+    };
+    shareEditSave(x, patch).then(function () {
+      share.sig = '';
+      closeSheet('shEditSheet');
+      renderShare(true);
+      toast('✏️ 상품을 수정했어요');
+    }, function () {
+      toast('수정을 저장하지 못했어요 · 연결을 확인해 주세요');
+    });
+  }
+

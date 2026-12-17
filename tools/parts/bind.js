@@ -83,18 +83,57 @@
       });
     }
 
+    /* 2번 탭 — ↩️ 복구 · ✏️ 수정 저장 */
+    if ($('shUndo')) $('shUndo').addEventListener('click', function () { shareUndoDo(); });
+    if ($('shEditSave')) $('shEditSave').addEventListener('click', function () { shareEditSubmit(); });
+
+    /* 1번 탭 — 방금 지운·비운 사진 되돌리기(↩️ 복구) */
+    var capUndo = null;
+    function paintCapUndo() {
+      var u = $('stUndo');
+      if (!u) return;
+      u.hidden = !capUndo;
+      if (capUndo) u.textContent = T('↩️ 방금 지운 사진 복구 ({n}장)', { n: (capUndo.photos || []).length });
+    }
+    function snapCap() {
+      return {
+        photos: photos.slice(), cuts: cuts.slice(),
+        no: $('stNoInput').value, chest: $('stChest').value, len: $('stLen').value, size: $('stSize').value
+      };
+    }
+    function restoreCap(sn) {
+      photos = sn.photos.slice();
+      cuts = sn.cuts.slice();
+      $('stNoInput').value = sn.no; $('stChest').value = sn.chest;
+      $('stLen').value = sn.len; $('stSize').value = sn.size;
+      try {
+        paintHeadNo(); syncInch(); renderPhotos(); renderCuts(); renderSaveLabels(); renderPfxChips();
+        saveCaptureTextDraft(); saveCaptureMediaDraft();
+      } catch (e) {}
+    }
+
     /* 1번 탭 — 촬영 · 분할 */
     $('stBack2').addEventListener('click', function () {
+      if (photos.length || cuts.length) { capUndo = snapCap(); paintCapUndo(); }
       clearCapture(true);
       toast('비웠어요 · 다음 품번 {no}', { no: noLabel(getNo()) || '' });
     });
-    $('stSave').addEventListener('click', saveStudio);
-    $('stCam').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
-    $('stAlbum').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
+    $('stSave').addEventListener('click', function () { capUndo = null; paintCapUndo(); saveStudio(); });
+    $('stCam').addEventListener('change', function () { capUndo = null; paintCapUndo(); addFiles(this.files); this.value = ''; });
+    $('stAlbum').addEventListener('change', function () { capUndo = null; paintCapUndo(); addFiles(this.files); this.value = ''; });
     $('stClear').addEventListener('click', function () {
+      if (photos.length || cuts.length) { capUndo = snapCap(); paintCapUndo(); }
       photos = []; cuts = [];
       renderPhotos(); renderCuts(); status('사진을 모두 지웠어요.');
       saveCaptureMediaDraft();
+    });
+    if ($('stUndo')) $('stUndo').addEventListener('click', function () {
+      if (!capUndo) return;
+      var sn = capUndo;
+      capUndo = null;
+      paintCapUndo();
+      restoreCap(sn);
+      toast('↩️ 되돌렸어요');
     });
     $('stNoInput').addEventListener('input', function () {
       var v = this.value.replace(/[^0-9A-Za-z_-]/g, '').slice(0, 12).toUpperCase();

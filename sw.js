@@ -4,7 +4,7 @@
    · 그 밖의 정적 파일: 캐시 우선 → 없으면 네트워크(받으면 캐시에 저장)
    사진·상품 데이터는 폰(localStorage)과 새 저장소 경로(shops/dream-karrot-only)에 있다.
    바깥 오리진(Firebase·OpenAI) 요청은 이 워커가 건드리지 않는다. */
-const CACHE = 'dream-karrot-only-v5';
+const CACHE = 'dream-karrot-only-v6';
 const ASSETS = [
   './',
   './index.html',

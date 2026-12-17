@@ -1,9 +1,13 @@
-  /* ══════════════════ 🚚 당근 출고 v3 — 2칸 전환 바 · 사진 2장 · 체크 일괄 출고완료 · ↩️ 복구 ══════════════════
+  /* ══════════════════ 🚚 당근 출고 v4 — 날짜별 분류 · 자체 매출 집계 · 📊 매출확인(날마다·기간조회) · ✏️수정/🗑️삭제/↩️복구 ══════════════════
      · 상단 큼직한 2칸 전환 바는 어느 화면에서나 그대로: [📝 출고지시서 만들기] | [📋 출고지시서 (N건)]
+     · 상단 집계: 오늘 출고 N건 · OOO원 | 전체 지시서 N건 · OOO원 — 이 앱(자기 저장소 shops/dream-karrot-only) 자료만으로 계산
+       (오늘 = 한국 시간 KST 오늘 날짜 MM/DD 와 출고 날짜(kdate 정규화)가 같은 지시서)
      · 만들기 화면: ① 상품 사진 + ② 수거 정보 두 장을 올리면 AI가 품번 · 출고 날짜 · 수거번호 · 상품명 · 판매금액 5칸을 채운다
-     · 지시서 카드(심플): 사진 2장(탭하면 크게 보기) + 당근 수거번호(크게) + 출고 날짜 + 품번 · 상품명 · 판매금액
+     · 지시서 목록: 날짜(MM/DD)별로 묶고(같은 날짜는 표준 키 하나로 합침 — 중복 그룹 금지) 날짜 헤더에 그 날 건수·소계
+     · 지시서 카드(심플 · 큼직): 사진 2장(탭하면 크게 보기) + 수거번호(크게) + 출고 날짜 + 품번 · 상품명 · 판매금액 + [✏️ 수정] [🗑️ 삭제]
      · 카드마다 개별 체크 → 상단 일괄 바의 [전체 선택] · [✅ 출고완료 (N건)] · [↩️ 복구]
-       출고완료 = 체크한 지시서를 목록에서 일괄 빼고 매출에 합산(완료 보관함으로) · 복구 = 방금 출고완료/삭제한 건을 그대로 되돌림
+       출고완료 = 체크한 지시서를 목록에서 일괄 빼고 완료 매출 이력(done)에 저장 · 복구 = 방금 출고완료/삭제한 건을 그대로 되돌림
+     · 📊 매출확인(상단 작은 버튼): 출고완료 매출 이력을 날마다(건수·금액·사진·품명) 와 기간조회(시작일~종료일 총 건수·금액 총합)로 본다
      · 저장: localStorage 'dkonly_ks_v1' + Firestore shops/dream-karrot-only/{dispatches, done} · sales/main
        사진 필드: img(① 상품 사진) · img2(② 수거 정보) — 예전 기록의 src(한 장만 저장된 것)도 그대로 읽는다 */
   function esc(s) {
@@ -12,42 +16,47 @@
     });
   }
   function ksPad2(n) { n = String(n); return n.length < 2 ? '0' + n : n; }
-  function ksYmNow() { var d = new Date(); return d.getFullYear() + '-' + ksPad2(d.getMonth() + 1); }
+  function ksYmNow() { var d = ksKstDate(); return d.y + '-' + ksPad2(d.m); }
   function ksDefaultSales() { return { month: ksYmNow(), monthTotal: 0, total: 0, count: 0, updatedAt: 0 }; }
+  /* 한국 시간(KST = UTC+9) 오늘 날짜 — 기기 시간대와 상관없이 KST 기준으로 계산한다 */
+  function ksKstDate() {
+    var d = new Date(Date.now() + 9 * 3600 * 1000);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() };
+  }
+  function ksTodayKey() { var k = ksKstDate(); return ksPad2(k.m) + '/' + ksPad2(k.d); }
+  /* 날짜 문자열을 모두 MM/DD 표준 키 하나로: 12/18 · 12-18 · 12.18 · 12월 18일 · 2026-12-18 · 2026년 12월 18일 · 20261218 · 1218 */
   function ksNormDate(s) {
     var v = String(s || '').trim();
     if (!v) return '';
-    var m = v.match(/(\d{1,2})\s*[\/.\-월]\s*(\d{1,2})/);
-    if (m) {
-      var mm = Math.min(12, Math.max(1, parseInt(m[1], 10)));
-      var dd = Math.min(31, Math.max(1, parseInt(m[2], 10)));
-      return ksPad2(mm) + '/' + ksPad2(dd);
+    var mm = 0, dd = 0, m;
+    if ((m = v.match(/(\d{4})\s*(?:[\/.\-]|년)\s*(\d{1,2})\s*(?:[\/.\-]|월)\s*(\d{1,2})\s*일?/))) {
+      mm = parseInt(m[2], 10); dd = parseInt(m[3], 10);
+    } else if ((m = v.match(/(\d{1,2})\s*(?:[\/.\-]|월)\s*(\d{1,2})\s*일?/))) {
+      mm = parseInt(m[1], 10); dd = parseInt(m[2], 10);
+    } else if ((m = v.match(/^(\d{4})(\d{2})(\d{2})$/))) {
+      mm = parseInt(m[2], 10); dd = parseInt(m[3], 10);
+    } else if ((m = v.match(/^(\d{1,2})(\d{2})$/))) {
+      mm = parseInt(m[1], 10); dd = parseInt(m[2], 10);
     }
-    /* 1218 · 917 처럼 구분자 없이 친 숫자도 MM/DD로 */
-    var d4 = v.match(/^(\d{1,2})(\d{2})$/);
-    if (d4) {
-      var m2 = Math.min(12, Math.max(1, parseInt(d4[1], 10)));
-      var d2 = Math.min(31, Math.max(1, parseInt(d4[2], 10)));
-      return ksPad2(m2) + '/' + ksPad2(d2);
-    }
+    if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) return ksPad2(mm) + '/' + ksPad2(dd);
     return v;
   }
   function ksDateToISO(k) {
-    var m = String(k || '').match(/^(\d{1,2})\/(\d{1,2})$/);
+    var m = String(ksNormDate(k) || '').match(/^(\d{1,2})\/(\d{1,2})$/);
     if (!m) return '';
-    return new Date().getFullYear() + '-' + ksPad2(m[1]) + '-' + ksPad2(m[2]);
+    return ksKstDate().y + '-' + ksPad2(m[1]) + '-' + ksPad2(m[2]);
   }
   function ksDateSortKey(k) {
-    var m = String(k || '').match(/^(\d{1,2})\/(\d{1,2})$/);
+    var m = String(ksNormDate(k) || '').match(/^(\d{1,2})\/(\d{1,2})$/);
     return m ? (parseInt(m[1], 10) * 100 + parseInt(m[2], 10)) : 99999;
   }
   var KS_WD = ['일', '월', '화', '수', '목', '금', '토'];
   function ksDateLabel(k) {
-    var s = String(k || '').trim();
-    var m = s.match(/^(\d{1,2})\/(\d{1,2})$/);
+    var s = ksNormDate(k);
+    var m = String(s || '').match(/^(\d{1,2})\/(\d{1,2})$/);
     if (!m) return s || '—';
     var mm = parseInt(m[1], 10), dd = parseInt(m[2], 10);
-    var d = new Date(new Date().getFullYear(), mm - 1, dd);
+    var d = new Date(ksKstDate().y, mm - 1, dd);
     return ksPad2(mm) + '/' + ksPad2(dd) + ' (' + T(KS_WD[d.getDay()] || '') + ')';
   }
   /* 품번(A013) — 대문자·영숫자만 */
@@ -74,9 +83,9 @@
 
   var ks = {
     /* sub: 'make'(📝 출고지시서 만들기) | 'list'(📋 출고지시서) | 'sales'(✅ 매출 — 지시서 화면 아래 링크로만 들어간다) */
-    form: { photos: [], no: '', kdate: '', kno: '', name: '', price: '', ai: 'idle' },
+    form: { photos: [], no: '', kdate: '', kno: '', name: '', price: '', ai: 'idle', editingId: '' },
     sub: 'make', dispatches: [], done: [], sales: ksDefaultSales(),
-    sel: {}, undo: [],
+    sel: {}, undo: [], rangeFrom: '', rangeTo: '',
     loaded: false, synced: false, pushedAt: {}, dead: {}, seq: 0, pick: 0
   };
 
@@ -93,7 +102,7 @@
     for (var i = 0; i < steps.length; i++) {
       try {
         localStorage.setItem(LS_KS, JSON.stringify({
-          form: ks.form, sub: ks.sub, sales: ks.sales, seq: ks.seq,
+          form: ks.form, sub: ks.sub, sales: ks.sales, seq: ks.seq, rangeFrom: ks.rangeFrom, rangeTo: ks.rangeTo,
           dispatches: ksSlimList(ks.dispatches, steps[i]), done: ksSlimList(ks.done, steps[i])
         }));
         return true;
@@ -114,11 +123,14 @@
       if (raw && typeof raw === 'object') {
         if (raw.form && typeof raw.form === 'object') ks.form = Object.assign(ks.form, raw.form);
         if (!Array.isArray(ks.form.photos)) ks.form.photos = [];
+        if (typeof ks.form.editingId !== 'string') ks.form.editingId = '';
         if (raw.sub === 'done' || raw.sub === 'sales') ks.sub = 'sales';
         else if (raw.sub === 'list' || raw.sub === 'make') ks.sub = raw.sub;
         if (Array.isArray(raw.dispatches)) ks.dispatches = raw.dispatches.map(ksNormRec);
         if (Array.isArray(raw.done)) ks.done = raw.done.map(ksNormRec);
         if (raw.sales && typeof raw.sales === 'object') ks.sales = Object.assign(ksDefaultSales(), raw.sales);
+        if (typeof raw.rangeFrom === 'string') ks.rangeFrom = raw.rangeFrom;
+        if (typeof raw.rangeTo === 'string') ks.rangeTo = raw.rangeTo;
         ks.seq = Number(raw.seq) || 0;
       }
     } catch (e) {}
@@ -163,11 +175,88 @@
   function ksPic2(d) { return (d && d.img2) || ''; }
   function ksPicsOf(d) { return [ksPic1(d), ksPic2(d)].filter(Boolean); }
   function ksSumOf(list) { return list.reduce(function (a, b) { return a + (Number(b.price) || 0); }, 0); }
-  function ksSorted(list) {
-    return list.slice().sort(function (a, b) {
-      var d = ksDateSortKey(ksNormDate(a.kdate || '')) - ksDateSortKey(ksNormDate(b.kdate || ''));
+
+  /* ── 날짜별 묶음 — 모든 날짜 표기를 MM/DD 표준 키 하나로 합쳐 같은 날짜 그룹이 두 번 나오지 않는다 ── */
+  function ksDateKeyOf(kdate) {
+    var n = ksNormDate(kdate || '');
+    return /^\d{2}\/\d{2}$/.test(n) ? n : '';
+  }
+  function ksDateGroups(list) {
+    var map = {}, keys = [];
+    list.forEach(function (r) {
+      var std = ksDateKeyOf(r.kdate);
+      var raw = String(r.kdate || '').trim();
+      var key = std || raw || '__none__';
+      if (!map[key]) { map[key] = { key: key, std: std, raw: raw, items: [] }; keys.push(key); }
+      map[key].items.push(r);
+    });
+    keys.sort(function (a, b) {
+      var d = ksDateSortKey(a) - ksDateSortKey(b);
       if (d) return d;
-      return (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0);
+      return String(a).localeCompare(String(b));
+    });
+    return keys.map(function (key) {
+      var g = map[key];
+      g.items.sort(function (a, b) { return (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0); });
+      g.count = g.items.length;
+      g.sum = ksSumOf(g.items);
+      g.isToday = !!g.std && g.std === ksTodayKey();
+      return g;
+    });
+  }
+  /* ── 상단 집계 — 이 앱 자기 지시서(ks.dispatches)만으로 계산한다 ──
+     오늘 출고 = 출고 날짜(kdate 정규화 MM/DD)가 KST 오늘인 지시서 · 전체 지시서 = 목록 전체 */
+  function ksStatsCalc(list) {
+    var all = list || ks.dispatches;
+    var today = ksTodayKey();
+    var t = all.filter(function (r) { return ksDateKeyOf(r.kdate) === today; });
+    return {
+      todayKey: today, todayCount: t.length, todaySum: ksSumOf(t),
+      allCount: all.length, allSum: ksSumOf(all)
+    };
+  }
+  /* ── 출고완료 매출 이력 날짜(YYYY-MM-DD) — 출고 날짜(kdate) 기준, 해는 완료 시각(doneAt · KST)에서 ── */
+  function ksDoneDateKey(d) {
+    var t = Number(d.doneAt) || Number(d.updatedAt) || Date.now();
+    var kd = new Date(t + 9 * 3600 * 1000);
+    var y = kd.getUTCFullYear(), dm = kd.getUTCMonth() + 1;
+    var m = ksDateKeyOf(d.kdate).match(/^(\d{2})\/(\d{2})$/);
+    if (m) {
+      var mm = parseInt(m[1], 10);
+      if (mm === 12 && dm === 1) y -= 1;
+      if (mm === 1 && dm === 12) y += 1;
+      return y + '-' + m[1] + '-' + m[2];
+    }
+    return y + '-' + ksPad2(dm) + '-' + ksPad2(kd.getUTCDate());
+  }
+  function ksIsoLabel(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return String(iso || '');
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return m[2] + '/' + m[3] + ' (' + T(KS_WD[d.getDay()] || '') + ')';
+  }
+  function ksDoneGroups(list) {
+    var map = {}, keys = [];
+    list.forEach(function (d) {
+      var k = ksDoneDateKey(d);
+      if (!map[k]) { map[k] = { key: k, items: [] }; keys.push(k); }
+      map[k].items.push(d);
+    });
+    keys.sort(function (a, b) { return a < b ? 1 : (a > b ? -1 : 0); });
+    return keys.map(function (k) {
+      var g = map[k];
+      g.items.sort(function (a, b) { return (Number(b.doneAt) || 0) - (Number(a.doneAt) || 0); });
+      g.count = g.items.length;
+      g.sum = ksSumOf(g.items);
+      return g;
+    });
+  }
+  function ksDoneInRange(list, from, to) {
+    return list.filter(function (d) {
+      var k = ksDoneDateKey(d);
+      if (from && k < from) return false;
+      if (to && k > to) return false;
+      return true;
     });
   }
 
@@ -307,6 +396,28 @@
         '<i class="n">' + esc(T('{n}건', { n: n })) + '</i></button>' +
     '</div>';
   }
+  /* 상단 집계 — 오늘 출고 N건 · OOO원 | 전체 지시서 N건 · OOO원 + 작은 📊 매출확인 버튼 */
+  function ksStatsHTML() {
+    var s = ksStatsCalc();
+    return '<section class="dks-stats" aria-label="' + esc(T('출고 집계')) + '">' +
+      '<div class="dks-stathd">' +
+        '<span class="ttl">' + esc(T('출고 현황')) + '</span>' +
+        '<button type="button" class="dks-salesbtn" data-dks="salesmodal">' + esc(T('📊 매출확인')) + '</button>' +
+      '</div>' +
+      '<div class="dks-statgrid">' +
+        '<div class="dks-stat today">' +
+          '<span class="lb"><span>' + esc(T('오늘 출고')) + '</span><i>' + esc(ksDateLabel(s.todayKey)) + '</i></span>' +
+          '<b class="cnt" data-kstat="today-count">' + esc(T('{n}건', { n: s.todayCount })) + '</b>' +
+          '<b class="amt" data-kstat="today-amt">' + esc(ksMoney(s.todaySum)) + '<small>' + esc(T('원')) + '</small></b>' +
+        '</div>' +
+        '<div class="dks-stat all">' +
+          '<span class="lb"><span>' + esc(T('전체 지시서')) + '</span></span>' +
+          '<b class="cnt" data-kstat="all-count">' + esc(T('{n}건', { n: s.allCount })) + '</b>' +
+          '<b class="amt" data-kstat="all-amt">' + esc(ksMoney(s.allSum)) + '<small>' + esc(T('원')) + '</small></b>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  }
   function ksSlotHTML(i, ic, lb) {
     var f = ks.form;
     var num = '<i class="n" aria-hidden="true">' + (i + 1) + '</i>';
@@ -322,7 +433,9 @@
   function ksFormHTML() {
     var f = ks.form;
     var ai = ksAiInfo();
-    return '<p class="dks-hintline">' + esc(T('사진 2장을 순서 상관없이 올리면')) + ' <b>' + esc(T('AI가 알아서 읽고 5칸을 채워요')) + '</b></p>' +
+    var editing = !!f.editingId;
+    return (editing ? '<div class="dks-editbar"><b>' + esc(T('✏️ 지시서 수정 중')) + '</b><span>' + esc(f.no || '') + '</span></div>' : '') +
+      '<p class="dks-hintline">' + esc(T('사진 2장을 순서 상관없이 올리면')) + ' <b>' + esc(T('AI가 알아서 읽고 5칸을 채워요')) + '</b></p>' +
       '<section class="dks-photocard">' +
         '<div class="dks-photorow">' + ksSlotHTML(0, '🖼️', T('사진 1')) + ksSlotHTML(1, '🖼️', T('사진 2')) + '</div>' +
         '<div class="dks-aifill' + (ai.warn ? ' warn' : '') + '"><span class="ic" aria-hidden="true">🤖</span>' +
@@ -352,7 +465,8 @@
       '</section>' +
       '<div class="dks-dock">' +
         '<p class="note">' + esc(T('올린 사진 2장이 모두 지시서에 들어가요')) + '</p>' +
-        '<button type="button" class="dks-cta" id="ksSubmit" data-dks="submit">' + esc(T('📋 출고지시서 만들기')) + '</button>' +
+        '<button type="button" class="dks-cta" id="ksSubmit" data-dks="submit">' + esc(editing ? T('✏️ 수정 저장') : T('📋 출고지시서 만들기')) + '</button>' +
+        (editing ? '<button type="button" class="dks-editcancel" data-dks="editcancel">' + esc(T('취소')) + '</button>' : '') +
       '</div>';
   }
   /* 상단 일괄 제어 바 — 전체 선택 · ✅ 출고완료 (N건) · ↩️ 복구 */
@@ -399,21 +513,118 @@
         '<button type="button" class="dks-ck" data-dks="ck" role="checkbox" aria-checked="' + on + '" aria-label="' + esc(T('선택')) + '">✓</button>' +
         (d.no ? '<span class="dks-bno">' + esc(d.no) + '</span>' : '') +
         '<span class="dks-cdate"><span class="dks-cal-ic" aria-hidden="true">' + KS_CAL_SM + '</span>' + esc(ksDateLabel(d.kdate)) + '</span>' +
-        '<button type="button" class="dks-trdel" data-dks="del" aria-label="' + esc(T('삭제')) + '">🗑</button>' +
       '</div>' +
       photos +
       '<div class="dks-kno"><i>' + esc(T('수거번호')) + '</i><b>' + esc(d.kno || '—') + '</b></div>' +
       '<p class="dks-cname">' + esc(d.name || '') + '</p>' +
       '<div class="dks-cprice"><b>' + esc(ksMoney(d.price)) + '</b><em>' + esc(T('원')) + '</em></div>' +
+      '<div class="dks-cacts">' +
+        '<button type="button" class="dks-cact ed" data-dks="edit">' + esc(T('✏️ 수정')) + '</button>' +
+        '<button type="button" class="dks-cact del" data-dks="del">' + esc(T('🗑️ 삭제')) + '</button>' +
+      '</div>' +
     '</article>';
   }
   function ksListHTML() {
     if (!ks.dispatches.length) {
+      var undoN = ks.undo.length ? (ks.undo[ks.undo.length - 1].items || []).length : 0;
       return '<div class="dks-emptybox"><span class="ico" aria-hidden="true">🥕</span>' +
         '<span class="tx"><b>' + esc(T('출고 대기 없음')) + '</b>' +
-        '<small>' + esc(T('📝 출고지시서 만들기에서 사진 2장을 올려 주세요')) + '</small></span></div>';
+        '<small>' + esc(T('📝 출고지시서 만들기에서 사진 2장을 올려 주세요')) + '</small></span></div>' +
+        (undoN ? '<button type="button" class="dks-emptyundo" data-dks="undo">' + esc(T('↩️ 방금 {n}건 복구', { n: undoN })) + '</button>' : '');
     }
-    return '<div class="dks-list">' + ksSorted(ks.dispatches).map(ksCardHTML).join('') + '</div>';
+    var groups = ksDateGroups(ks.dispatches);
+    return '<div class="dks-list">' + groups.map(function (g) {
+      var lbl = g.std ? ksDateLabel(g.std) : (g.raw || T('날짜 없음'));
+      return '<section class="dks-dgrp" data-date="' + esc(g.key) + '">' +
+        '<div class="dks-dhd">' +
+          '<b class="dks-dlbl">' + esc(lbl) + '</b>' +
+          (g.isToday ? '<em class="dks-today">' + esc(T('오늘')) + '</em>' : '') +
+          '<span class="dks-dmeta">' + esc(T('{n}건 · {total}원', { n: g.count, total: ksMoney(g.sum) })) + '</span>' +
+        '</div>' +
+        '<div class="dks-dlist">' + g.items.map(ksCardHTML).join('') + '</div>' +
+      '</section>';
+    }).join('') + '</div>';
+  }
+  /* ── 📊 매출확인 — 출고완료 매출 이력(ks.done · 이 앱 자기 저장소만) 날마다 · 기간조회 ── */
+  function ksRangeDefault() {
+    var tc = ksKstDate();
+    return { from: tc.y + '-' + ksPad2(tc.m) + '-01', to: tc.y + '-' + ksPad2(tc.m) + '-' + ksPad2(tc.d) };
+  }
+  function ksDoneRowHTML(d) {
+    var pic = ksPic1(d);
+    return '<article class="dks-mrow" data-id="' + esc(d.id) + '">' +
+      '<div class="dks-mthumb">' + (pic ? '<img src="' + esc(pic) + '" alt="" />' : '<span aria-hidden="true">🥕</span>') + '</div>' +
+      '<div class="dks-mmain"><b>' + esc(d.name || '') + '</b>' +
+        '<span>' + esc([d.no || '', d.kno || '', ksDateLabel(d.kdate)].filter(Boolean).join(' · ')) + '</span></div>' +
+      '<span class="dks-mamt">' + esc(ksMoney(d.price)) + '<small>' + esc(T('원')) + '</small></span>' +
+    '</article>';
+  }
+  function ksPeriodHTML() {
+    var from = ks.rangeFrom || '', to = ks.rangeTo || '';
+    if (from && to && from > to) {
+      return '<div class="dks-mrescard"><div class="dks-emptynote">' + esc(T('시작일이 종료일보다 늦어요')) + '</div></div>';
+    }
+    var items = ksDoneInRange(ks.done, from, to).slice().sort(function (a, b) {
+      var ka = ksDoneDateKey(a), kb = ksDoneDateKey(b);
+      if (ka !== kb) return ka < kb ? 1 : -1;
+      return (Number(b.doneAt) || 0) - (Number(a.doneAt) || 0);
+    });
+    var sum = ksSumOf(items);
+    var strip = items.map(function (d) {
+      var pic = ksPic1(d);
+      if (!pic) return '';
+      return '<span class="dks-mpic"><img src="' + esc(pic) + '" alt="" /><i>' + esc(ksMoney(d.price)) + '</i></span>';
+    }).join('');
+    return '<div class="dks-mrescard">' +
+      '<div class="dks-mresline"><span>' + esc(T('기간 합계')) + '</span>' +
+        '<b class="cnt" data-km="period-cnt">' + esc(T('{n}건', { n: items.length })) + '</b>' +
+        '<b class="amt" data-km="period-amt">' + esc(ksMoney(sum)) + '<small>' + esc(T('원')) + '</small></b></div>' +
+      (strip ? '<div class="dks-mstrip">' + strip + '</div>' : '') +
+      (items.length ? '<div class="dks-mrowlist">' + items.map(ksDoneRowHTML).join('') + '</div>'
+        : '<div class="dks-emptynote">' + esc(T('이 기간에는 출고완료가 없어요')) + '</div>') +
+    '</div>';
+  }
+  function ksSalesHTML() {
+    var done = ks.done;
+    var totalSum = ksSumOf(done);
+    var groups = ksDoneGroups(done);
+    var html = '<div class="dks-mtop">' +
+      '<div><span>' + esc(T('전체 출고완료 매출')) + '</span>' +
+        '<b data-km="all-cnt">' + esc(T('{n}건', { n: done.length })) + '</b></div>' +
+      '<b class="dks-mtopamt" data-km="all-amt">' + esc(ksMoney(totalSum)) + '<small>' + esc(T('원')) + '</small></b>' +
+    '</div>';
+    html += '<section class="dks-msec"><h4>' + esc(T('📅 기간조회 매출')) + '</h4>' +
+      '<div class="dks-mrange">' +
+        '<label><span>' + esc(T('시작일')) + '</span><input type="date" id="ksFrom" value="' + esc(ks.rangeFrom) + '" /></label>' +
+        '<i aria-hidden="true">~</i>' +
+        '<label><span>' + esc(T('종료일')) + '</span><input type="date" id="ksTo" value="' + esc(ks.rangeTo) + '" /></label>' +
+      '</div>' +
+      '<div id="ksPeriodRes">' + ksPeriodHTML() + '</div></section>';
+    html += '<section class="dks-msec"><h4>' + esc(T('📆 날마다 매출')) + '</h4>';
+    if (!groups.length) {
+      html += '<div class="dks-emptynote">' + esc(T('출고완료된 매출이 없어요')) + '</div>';
+    } else {
+      html += '<div class="dks-mdays">' + groups.map(function (g) {
+        return '<div class="dks-mday" data-mdate="' + esc(g.key) + '">' +
+          '<div class="dks-mdayhd"><b class="d">' + esc(ksIsoLabel(g.key)) + '</b>' +
+            '<span class="m">' + esc(T('{n}건 · {total}원', { n: g.count, total: ksMoney(g.sum) })) + '</span></div>' +
+          '<div class="dks-mdayrows">' + g.items.map(ksDoneRowHTML).join('') + '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+    html += '</section>';
+    return html;
+  }
+  function ksSalesOpen() {
+    var body = $('ksSalesBody');
+    if (!body) return;
+    if (!ks.rangeFrom || !ks.rangeTo) {
+      var d = ksRangeDefault();
+      ks.rangeFrom = ks.rangeFrom || d.from; ks.rangeTo = ks.rangeTo || d.to;
+      ksSave();
+    }
+    body.innerHTML = ksSalesHTML();
+    openSheet('ksSalesSheet');
   }
   function ksSalesLinkHTML() {
     var dn = ks.done.length, sum = ksSumOf(ks.done);
@@ -462,7 +673,9 @@
     if (!ks.loaded) ksLoad();
     var el = $('viewKship');
     if (!el) return;
-    var html = ksTopHTML();
+    /* 수정 중이던 지시서가 사라졌으면(다른 폰에서 삭제 등) 수정 모드를 끝낸다 */
+    if (ks.form.editingId && !ks.dispatches.some(function (r) { return r.id === ks.form.editingId; })) ks.form.editingId = '';
+    var html = ksTopHTML() + ksStatsHTML();
     if (ks.sub === 'sales') html += ksDoneHTML();
     else if (ks.sub === 'make') html += ksFormHTML();
     else html += ksBulkHTML() + ksListHTML() + ksSalesLinkHTML();
@@ -586,18 +799,56 @@
     var img2 = '';
     if (f.photos[1]) img2 = await ksShrink(f.photos[1], 480, 0.72);
     var now = Date.now();
+    /* ✏️ 수정 모드 — 새로 만들지 않고 그 지시서를 고친다 */
+    if (f.editingId) {
+      var editRec = null;
+      ks.dispatches.forEach(function (r) { if (r.id === f.editingId) editRec = r; });
+      if (editRec) {
+        editRec.no = no; editRec.img = img; editRec.img2 = img2; editRec.src = '';
+        editRec.name = name; editRec.price = price; editRec.kno = kno; editRec.kdate = kdate;
+        editRec.itemId = itemId; editRec.updatedAt = now; editRec._pending = true;
+        ks.form = { photos: [], no: '', kdate: '', kno: '', name: '', price: '', ai: 'idle', editingId: '' };
+        ks.sub = 'list';
+        ksSave();
+        ksPushDoc('dispatches', editRec);
+        renderKs(true);
+        toast('✏️ 지시서를 수정했어요');
+        return;
+      }
+    }
     var rec = {
       id: 'd' + now.toString(36) + Math.random().toString(36).slice(2, 6),
       no: no, img: img, img2: img2, src: '', name: name, price: price, kno: kno, kdate: kdate,
       itemId: itemId, createdAt: now, updatedAt: now, _pending: true
     };
     ks.dispatches.push(rec);
-    ks.form = { photos: [], no: '', kdate: '', kno: '', name: '', price: '', ai: 'idle' };
+    ks.form = { photos: [], no: '', kdate: '', kno: '', name: '', price: '', ai: 'idle', editingId: '' };
     ks.sub = 'list';
     ksSave();
     ksPushDoc('dispatches', rec);
     renderKs(true);
     toast('📋 출고지시서에 넣었어요');
+  }
+  /* ── ✏️ 지시서 수정 ── */
+  function ksStartEdit(id) {
+    var d = null;
+    ks.dispatches.forEach(function (r) { if (r.id === id) d = r; });
+    if (!d) return;
+    ks.form = {
+      photos: [ksPic1(d) || '', ksPic2(d) || ''], no: d.no || '', kdate: ksNormDate(d.kdate || ''),
+      kno: d.kno || '', name: d.name || '', price: d.price ? String(d.price) : '', ai: 'idle', editingId: d.id
+    };
+    ks.sub = 'make';
+    ksSave();
+    renderKs(true);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  function ksCancelEdit() {
+    ks.form = { photos: [], no: '', kdate: '', kno: '', name: '', price: '', ai: 'idle', editingId: '' };
+    ks.sub = 'list';
+    ksSave();
+    renderKs(true);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   /* ── ✅ 출고완료(일괄) · ↩️ 복구 · 🗑 삭제 ── */
@@ -727,12 +978,20 @@
       var act = el.getAttribute('data-dks');
       var card = el.closest('[data-id]');
       var id = card ? card.getAttribute('data-id') : '';
-      if (act === 'sub') { ks.sub = el.getAttribute('data-v') || 'make'; ksSave(); renderKs(true); window.scrollTo({ top: 0, behavior: 'auto' }); return; }
+      if (act === 'sub') {
+        var nv = el.getAttribute('data-v') || 'make';
+        /* 수정 중에 다른 화면으로 가면 수정 모드를 끝낸다 */
+        if (nv !== 'make' && ks.form.editingId) ks.form = { photos: [], no: '', kdate: '', kno: '', name: '', price: '', ai: 'idle', editingId: '' };
+        ks.sub = nv; ksSave(); renderKs(true); window.scrollTo({ top: 0, behavior: 'auto' }); return;
+      }
       if (act === 'selall') { ksSelAll(); return; }
       if (act === 'ck') { ksSelToggle(id); return; }
       if (act === 'bulkdone') { ksBulkDone(); return; }
       if (act === 'undo') { ksUndo(); return; }
       if (act === 'del') { ksDeleteOne(id); return; }
+      if (act === 'edit') { ksStartEdit(id); return; }
+      if (act === 'editcancel') { ksCancelEdit(); return; }
+      if (act === 'salesmodal') { ksSalesOpen(); return; }
       if (act === 'zoom') {
         var d = null;
         ks.dispatches.forEach(function (r) { if (r.id === id) d = r; });
@@ -787,6 +1046,21 @@
     });
     var kf = $('ksFile');
     if (kf) kf.addEventListener('change', function () { var f = kf.files; ksAddPhotos(f, ks.pick); kf.value = ''; });
+    /* 📊 매출확인 시트 — 기간(시작일~종료일)을 바꾸면 기간 합계를 바로 다시 계산 */
+    var ss = $('ksSalesSheet');
+    if (ss) {
+      var onRange = function (e) {
+        var inp = e.target;
+        if (!inp || (inp.id !== 'ksFrom' && inp.id !== 'ksTo')) return;
+        if (inp.id === 'ksFrom') ks.rangeFrom = inp.value || '';
+        else ks.rangeTo = inp.value || '';
+        ksSave();
+        var box = $('ksPeriodRes');
+        if (box) box.innerHTML = ksPeriodHTML();
+      };
+      ss.addEventListener('change', onRange);
+      ss.addEventListener('input', onRange);
+    }
     /* 달력 칸(input type=date)은 화면을 다시 그릴 때마다 새로 생기므로 위임으로 받는다 */
     root.addEventListener('change', function (e) {
       var inp = e.target;

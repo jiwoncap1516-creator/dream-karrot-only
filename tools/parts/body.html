@@ -48,6 +48,7 @@
     <div class="pgrid" id="stPGrid"></div>
     <p class="hint" id="stPHint">4장 7컷 · 5장 8컷 · 6장 9컷 · 마지막 컷에 품번</p>
     <button type="button" class="linkbtn" id="stClear" style="display:none">사진 모두 지우기</button>
+    <button type="button" class="linkbtn" id="stUndo" hidden>↩️ 방금 지운 사진 복구</button>
   </section>
 
   <!-- ② 가단 · 총장 · 사이즈 · 품번 -->
@@ -110,6 +111,7 @@
 <main id="viewShare" class="wrap" hidden>
   <div class="searchrow">
     <button type="button" class="selbtn" id="shSelAll" aria-pressed="false" aria-label="전체 선택" title="전체 선택"><span class="selb-i">☑️</span><span class="selb-t">전체 선택</span></button>
+    <button type="button" class="selbtn shundo" id="shUndo" hidden aria-label="복구" title="방금 삭제한 상품 복구">↩️ <span class="selb-t">복구</span></button>
     <div class="qbox">
       <input id="shQ" class="input" type="search" inputmode="search" autocomplete="off"
              placeholder="🔍 품번 · 상품명 검색" aria-label="상품 검색" />
@@ -218,6 +220,37 @@
   <div class="zthumbs" id="zoomThumbs" hidden></div>
   <div class="zacts" id="zoomActs"></div>
   <p class="zhint" id="zoomHint" hidden>저장이 안 되면 사진을 길게 눌러 저장해 주세요</p>
+</div>
+
+<!-- ══════════════ 📊 매출확인 (3번 탭 상단 작은 버튼 → 날마다 · 기간조회 매출) ══════════════ -->
+<div class="sheet" id="ksSalesSheet" role="dialog" aria-modal="true" aria-label="매출확인">
+  <div class="sheet-in dks-misin">
+    <div class="sheet-head"><h3>📊 매출확인</h3><button type="button" class="mini" data-close="ksSalesSheet" aria-label="닫기">✕</button></div>
+    <div id="ksSalesBody"></div>
+  </div>
+</div>
+
+<!-- ══════════════ ✏️ 상품 수정 (2번 탭 · 상품 다운 카드) ══════════════ -->
+<div class="sheet" id="shEditSheet" role="dialog" aria-modal="true" aria-label="상품 수정">
+  <div class="sheet-in">
+    <div class="sheet-head"><h3>✏️ 상품 수정</h3><button type="button" class="mini" data-close="shEditSheet" aria-label="닫기">✕</button></div>
+    <input type="hidden" id="shEditId" />
+    <div class="shEgrid">
+      <div class="shErow">
+        <label class="shEfld"><span>품번</span><input class="input" id="shEditNo" type="text" autocomplete="off" autocapitalize="characters" maxlength="12" /></label>
+        <label class="shEfld wide"><span>상품명</span><input class="input" id="shEditName" type="text" autocomplete="off" /></label>
+      </div>
+      <div class="shErow">
+        <label class="shEfld"><span>가단(cm)</span><input class="input" id="shEditChest" inputmode="decimal" autocomplete="off" /></label>
+        <label class="shEfld"><span>총장(cm)</span><input class="input" id="shEditLen" inputmode="decimal" autocomplete="off" /></label>
+        <label class="shEfld"><span>사이즈</span><input class="input" id="shEditSize" type="text" autocomplete="off" maxlength="12" /></label>
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" class="go" id="shEditSave">저장</button>
+      <button type="button" class="no" data-close="shEditSheet">취소</button>
+    </div>
+  </div>
 </div>
 
 <!-- 3번 탭 파일 입력 (① 상품 사진 · ② 수거 정보 2장) — 날짜 달력은 달력 버튼 위에 바로 덮은 input type=date (viewKship 안) -->

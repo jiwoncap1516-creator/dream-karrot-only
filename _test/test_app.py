@@ -1,21 +1,64 @@
-"""🥕 드림 당근셀러 v5 — 로컬 Playwright 검증 (390×844 · 320px · ko/th/en)
-   3번 탭 🚚 당근 출고 v3 개편 검증:
-     · 상단 큼직한 2칸 전환 바 [📝 출고지시서 만들기] | [📋 출고지시서 (N건)] — 어느 화면에서나 유지
-     · 사진 2장(① 상품 사진 · ② 수거 정보) 모두 저장(img·img2) · 카드에 나란히 표시 · 탭하면 크게 보기
-     · 지시서 카드 심플(사진 2장 · 수거번호 크게 · 출고 날짜 · 품번 · 상품명 · 판매금액) — 카톡·수거일별 묶음·전단계 없음
-     · 개별 체크 · 전체선택 · ✅ 출고완료 (N건) 일괄 · ↩️ 복구 · 🗑 삭제 + 복구
-     · 기존 라이브 기록(B006, 사진 한 장 src) 호환
+"""🥕 드림 당근셀러 v6 — 로컬 Playwright 검증 (390×844 · 320px · ko/th/en)
+   3번 탭 🚚 당근 출고 v4 개편 검증:
+     · 상단 집계 카드 — 오늘 출고 N건 · OOO원 (KST 오늘 날짜 MM/DD 정규화 매칭) / 전체 지시서 N건 · OOO원 — 이 앱 자기 지시서만
+     · 날짜별 묶음(MM/DD 표준 키 — 12/18·12-18·12월 18일·2026-12-18·1218 등이 한 그룹, 같은 날짜 그룹 중복 0건) · 날짜 헤더 건수·소계
+     · 지시서 카드마다 ✏️ 수정 / 🗑️ 삭제 + 상단 ↩️ 복구 · 사진 2장(img·img2) · 심플 카드 · 개별/전체 선택 · ✅ 출고완료 일괄
+     · 📊 매출확인 — 출고완료 매출 이력(ks.done) 날마다(날짜별 건수·금액·사진·품명) + 기간조회(시작일~종료일 총 건수·금액 총합)
+     · 2번 탭 ✏️ 수정 / 🗑️ 삭제 → ↩️ 복구 · 1번 탭 사진 모두 지우기 → ↩️ 복구
+     · 기존 라이브 기록(B006, 사진 한 장 src) 호환 · 데이터 격리(dkonly_* · shops/dream-karrot-only 만)
    안전: Firestore 는 읽기만 한다 — /Write/channel 요청을 전부 막아 기존 운영 데이터를 절대 건드리지 않는다.
         (테스트 앞뒤로 dispatches/done/items/share/sales/meta 를 REST 로 읽어 똑같은지 확인)
    실행: LD_LIBRARY_PATH=/workspace/.pwlibs/root/usr/lib/x86_64-linux-gnu \
          python3 work/dream-karrot-only-pwa/_test/test_app.py
 """
+import datetime
 import json
 import pathlib
 import re
 import urllib.request
 import urllib.error
 from playwright.sync_api import sync_playwright
+
+
+def kst_today():
+    d = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=9)
+    return "%02d/%02d" % (d.month, d.day)
+
+
+def kst_ymd():
+    d = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=9)
+    return d.year, d.month, d.day
+
+
+def kst_date(y, m, d):
+    return "%04d-%02d-%02d" % (y, m, d)
+
+
+def norm_date(s):
+    v = str(s or "").strip()
+    if not v:
+        return ""
+    m = re.search(r"(\d{4})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})", v) or \
+        re.search(r"(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})", v)
+    if m:
+        mm, dd = int(m.group(2)), int(m.group(3))
+        return "%02d/%02d" % (mm, dd) if 1 <= mm <= 12 and 1 <= dd <= 31 else v
+    m = re.search(r"(\d{1,2})\s*[\/\-.월]\s*(\d{1,2})", v)
+    if m:
+        mm, dd = int(m.group(1)), int(m.group(2))
+        return "%02d/%02d" % (mm, dd) if 1 <= mm <= 12 and 1 <= dd <= 31 else v
+    m = re.fullmatch(r"(\d{4})(\d{2})(\d{2})", v)
+    if m:
+        return "%s/%s" % (m.group(2), m.group(3))
+    m = re.fullmatch(r"(\d{1,2})(\d{2})", v)
+    if m:
+        mm, dd = int(m.group(1)), int(m.group(2))
+        return "%02d/%02d" % (mm, dd) if 1 <= mm <= 12 and 1 <= dd <= 31 else v
+    return v
+
+
+def won(n):
+    return "{:,}".format(int(n))
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FX = ROOT / "_test" / "fixtures"
@@ -78,10 +121,19 @@ def serve_local(route):
 
 
 WRITE_BLOCKED = []
+FS_URLS = []
+FS_BODIES = []
 
 
 def fs_guard(route):
     u = route.request.url
+    FS_URLS.append(u)
+    try:
+        b = route.request.post_data or ""
+    except Exception:
+        b = ""
+    if b:
+        FS_BODIES.append(b[:4000])
     if "/Write/channel" in u or "Commit" in u or "batchWrite" in u:
         WRITE_BLOCKED.append(u[:120])
         return route.abort()
@@ -169,8 +221,40 @@ KS = """() => {
            done: ks.done.length, undo: (ks.undo||[]).length, sales: ks.sales,
            sum: ks.dispatches.reduce((a,b)=>a+(Number(b.price)||0),0),
            dispatches: ks.dispatches.map(d => ({id:d.id, no:d.no, imgLen:(d.img||d.src||'').length,
-             img2Len:(d.img2||'').length, kno:d.kno, kdate:d.kdate, name:d.name, price:Number(d.price)||0})) };
+             img2Len:(d.img2||'').length, kno:d.kno, kdate:d.kdate, name:d.name, price:Number(d.price)||0})),
+           doneList: ks.done.map(d => ({id:d.id, no:d.no, name:d.name, price:Number(d.price)||0, kdate:d.kdate, kno:d.kno, doneAt:d.doneAt, imgLen:(d.img||d.src||'').length})) };
 }"""
+
+STATS = """() => {
+  const t = s => { const e = document.querySelector(s); return e ? e.textContent.trim() : null; };
+  const card = document.querySelector('#viewKship .dks-stats');
+  const sb = document.querySelector('#viewKship .dks-salesbtn');
+  return { todayCnt: t('[data-kstat=today-count]'), todayAmt: t('[data-kstat=today-amt]'),
+           allCnt: t('[data-kstat=all-count]'), allAmt: t('[data-kstat=all-amt]'),
+           salesBtn: t('#viewKship .dks-salesbtn'),
+           btnH: sb ? Math.round(sb.getBoundingClientRect().height) : 0,
+           h: card ? Math.round(card.getBoundingClientRect().height) : 0,
+           beforeList: !!card && !!document.querySelector('#viewKship .dks-list') &&
+             (card.compareDocumentPosition(document.querySelector('#viewKship .dks-list')) & Node.DOCUMENT_POSITION_FOLLOWING) > 0 };
+}"""
+
+GROUPS = """() => [...document.querySelectorAll('#viewKship .dks-dgrp')].map(g => ({
+  date: g.getAttribute('data-date'),
+  head: g.querySelector('.dks-dhd').innerText.replace(/\\s+/g, ' ').trim(),
+  lbl: g.querySelector('.dks-dlbl') ? g.querySelector('.dks-dlbl').textContent : '',
+  meta: g.querySelector('.dks-dmeta') ? g.querySelector('.dks-dmeta').textContent : '',
+  today: !!g.querySelector('.dks-today'),
+  n: g.querySelectorAll('.dks-card').length,
+  ids: [...g.querySelectorAll('.dks-card')].map(c => c.getAttribute('data-id')),
+  nos: [...g.querySelectorAll('.dks-card .dks-bno')].map(e => e.textContent),
+  sum: [...g.querySelectorAll('.dks-card .dks-cprice b')].reduce((a, b) => a + parseInt(b.textContent.replace(/[^0-9]/g, ''), 10), 0)
+}))"""
+
+
+def group_ok(groups, extra=""):
+    dates = [g["date"] for g in groups]
+    return (len(dates) == len(set(dates)) and all(g["n"] == len(g["ids"]) for g in groups)
+            and all(g["meta"] == "%d건 · %s원" % (g["n"], won(g["sum"])) for g in groups))
 
 
 def main():
@@ -240,8 +324,23 @@ def main():
             "올린 사진 2장이 모두" in pg.evaluate("document.querySelector('#viewKship .dks-dock .note').innerText") and
             pg.evaluate("!!document.querySelector('#ksNo') && !!document.querySelector('#ksKdate') && !!document.querySelector('#ksKno') && !!document.querySelector('#ksName') && !!document.querySelector('#ksPrice')"))
         chk("쓰기 요청 차단 가드 작동 (운영 데이터 보호)", len(WRITE_BLOCKED) > 0, len(WRITE_BLOCKED))
-        pg.screenshot(path=str(SHOTS / "v5_01_make_ko.png"), full_page=True)
+        pg.screenshot(path=str(SHOTS / "v6_01_make_ko.png"), full_page=True)
         overflow(pg, "3탭 만들기")
+
+        # ── 1b. 상단 집계(자기 지시서만 · KST 오늘 MM/DD) + 📊 매출확인 버튼 ──
+        today_k = kst_today()
+        ky, km, kd = kst_ymd()
+        st = pg.evaluate(KS)
+        exp_t = [d for d in st["dispatches"] if norm_date(d["kdate"]) == today_k]
+        sp = pg.evaluate(STATS)
+        chk("상단 집계 — 오늘 출고 N건 · OOO원 (KST 오늘 %s 정규화 매칭)" % today_k,
+            sp["todayCnt"] == "%d건" % len(exp_t) and
+            sp["todayAmt"].replace(" ", "") == "%s원" % won(sum(d["price"] for d in exp_t)), sp)
+        chk("상단 집계 — 전체 지시서 N건 · OOO원 (이 앱 자기 지시서 %d건만)" % len(st["dispatches"]),
+            sp["allCnt"] == "%d건" % len(st["dispatches"]) and
+            sp["allAmt"].replace(" ", "") == "%s원" % won(st["sum"]), sp)
+        chk("상단에 작은 📊 매출확인 버튼 (높이 40px 이하) · 집계 카드 큼직(90px 이상)",
+            sp["salesBtn"] == "📊 매출확인" and 0 < sp["btnH"] <= 40 and sp["h"] >= 90, sp)
 
         # ── 2. 사진 2장 → AI 5칸 → 지시서 저장(img·img2) ──────────────
         pg.set_input_files("#ksFile", [str(FX / "ks_product.jpg"), str(FX / "ks_pickup.jpg")])
@@ -301,9 +400,57 @@ def main():
             not pg.evaluate("!!document.querySelector('#viewKship .dks-bkakao, #viewKship .dks-dayhead, #viewKship [data-dks=prev], #viewKship .dks-okstrip')") and
             "카톡" not in pg.evaluate("document.getElementById('viewKship').innerText") and
             "수거일별" not in pg.evaluate("document.getElementById('viewKship').innerText"))
-        chk("카드 버튼은 체크·삭제(아이콘)만", sorted(card["extra"]) == sorted(["✓", "🗑"]), card["extra"])
-        pg.screenshot(path=str(SHOTS / "v5_02_list_one_ko.png"), full_page=True)
+        chk("카드 버튼 — 체크 · ✏️ 수정 · 🗑️ 삭제", sorted(card["extra"]) == sorted(["✓", "✏️ 수정", "🗑️ 삭제"]), card["extra"])
+        pg.screenshot(path=str(SHOTS / "v6_02_list_one_ko.png"), full_page=True)
         overflow(pg, "3탭 지시서")
+
+        # ── 3b. 상단 집계가 목록보다 위 + 날짜별 묶음(12/18 하나) ─────
+        sp = pg.evaluate(STATS)
+        chk("지시서 화면 — 집계 카드가 목록보다 위에 있음", sp["beforeList"] and sp["h"] >= 90, sp)
+        gs = pg.evaluate(GROUPS)
+        chk("날짜별 묶음 — 12/18 그룹 하나 (B006 + A013 = 2건 · 63,000원, 헤더에 소계)",
+            len(gs) == 1 and gs[0]["date"] == "12/18" and gs[0]["lbl"] == "12/18 (금)" and
+            gs[0]["n"] == 2 and gs[0]["sum"] == 63000 and gs[0]["meta"] == "2건 · 63,000원" and
+            gs[0]["today"] == (today_k == "12/18") and group_ok(gs), gs)
+
+        # ── 3c. ✏️ 수정 — 카드의 ✏️ 수정 → 기존 값 그대로 → 고쳐서 저장 ─────
+        pg.locator("#viewKship .dks-card", has_text="A013").locator("[data-dks=edit]").click()
+        pg.wait_for_selector("#ksNo")
+        chk("✏️ 수정 → 만들기 화면에 기존 지시서 5칸 + 사진 2장이 그대로 들어옴",
+            (pg.input_value("#ksNo"), pg.input_value("#ksKdate"), pg.input_value("#ksKno"),
+             pg.input_value("#ksName"), pg.input_value("#ksPrice")) ==
+            ("A013", "12/18", "당근 604D", "하이드로젠 후드 패딩 L 베이지", "45,000") and
+            pg.evaluate("document.querySelectorAll('#viewKship .dks-slot img').length") == 2 and
+            "수정 중" in pg.evaluate("document.querySelector('#viewKship .dks-editbar').innerText") and
+            "수정 저장" in pg.evaluate("document.querySelector('#ksSubmit').innerText"))
+        pg.screenshot(path=str(SHOTS / "v6_03_edit_ko.png"), full_page=True)
+        overflow(pg, "3탭 수정")
+        aid = [d for d in pg.evaluate(KS)["dispatches"] if d["no"] == "A013"][0]["id"]
+        pg.fill("#ksName", "수정한 후드 패딩")
+        pg.fill("#ksPrice", "47000")
+        pg.locator("#ksName").blur()
+        pg.click("#ksSubmit")
+        pg.wait_for_function("window.__dk.ks.sub === 'list' && window.__dk.ks.dispatches.some(d => d.name === '수정한 후드 패딩')", timeout=20000)
+        pg.wait_for_timeout(400)
+        st = pg.evaluate(KS)
+        ed = [d for d in st["dispatches"] if d["id"] == aid]
+        chk("✏️ 수정 저장 — 새 건 안 늘고 같은 지시서가 고쳐짐 (이름 · 47,000원 · 사진 2장 유지)",
+            st["n"] == 2 and len(ed) == 1 and ed[0]["price"] == 47000 and ed[0]["name"] == "수정한 후드 패딩" and
+            ed[0]["imgLen"] > 2000 and ed[0]["img2Len"] > 2000 and ed[0]["kdate"] == "12/18", ed)
+        gs = pg.evaluate(GROUPS)
+        chk("✏️ 수정 → 12/18 그룹 소계 65,000원 · 상단 집계도 같이 바뀜",
+            len(gs) == 1 and gs[0]["sum"] == 65000 and gs[0]["meta"] == "2건 · 65,000원" and
+            pg.evaluate("document.querySelector('[data-kstat=all-amt]').textContent").replace(" ", "") == "65,000원", gs)
+        pg.locator("#viewKship .dks-card", has_text="A013").locator("[data-dks=edit]").click()
+        pg.wait_for_selector("#ksNo")
+        pg.fill("#ksName", "취소할 이름")
+        pg.click("#viewKship [data-dks=editcancel]")
+        pg.wait_for_function("window.__dk.ks.sub === 'list'", timeout=5000)
+        pg.wait_for_timeout(200)
+        chk("✏️ 수정 취소 → 목록으로 돌아오고 지시서는 그대로",
+            pg.evaluate("window.__dk.ks.dispatches.length") == 2 and
+            pg.evaluate("window.__dk.ks.dispatches.some(d => d.name === '수정한 후드 패딩')") and
+            not pg.evaluate("window.__dk.ks.dispatches.some(d => d.name === '취소할 이름')"))
 
         # ── 4. 사진 탭 → 크게 보기 ─────────────────────────────────
         pg.locator("#viewKship .dks-card", has_text="A013").locator(".dks-photos .dks-ph").first.click()
@@ -333,6 +480,53 @@ def main():
         chk("지시서 3건(B006 + 2건) · 상단 칸 '3건' 표시",
             pg.evaluate("window.__dk.ks.dispatches.length") == 3 and
             "3건" in pg.evaluate("document.querySelectorAll('#viewKship .dks-t2')[1].innerText"))
+
+        # ── 5b. 날짜 정규화 — 여러 표기가 같은 날짜 그룹 하나로 (중복 0건) ──
+        normres = pg.evaluate("""() => {
+          const dk = window.__dk, ks = dk.ks;
+          const vals = ['12-18', '12월 18일', '2026-12-18', '12.18', '1218', '2026년 12월 18일', '20261218', '12/18 (금)', '2026/12/18'];
+          vals.forEach((kd, i) => {
+            ks.dispatches.push({ id: 'nrm' + i, no: 'N0' + i, img: '', img2: '', src: '', name: '정규화 ' + kd, price: 1000, kno: '당근 9' + i, kdate: kd, itemId: '', createdAt: Date.now() + i, updatedAt: Date.now() });
+          });
+          ks.dispatches.push({ id: 'nrmx', no: 'N099', img: '', img2: '', src: '', name: '다른 날', price: 7000, kno: '당근 999', kdate: '12/20', itemId: '', createdAt: Date.now() + 99, updatedAt: Date.now() });
+          ks.dispatches.push({ id: 'nrmn', no: 'N098', img: '', img2: '', src: '', name: '날짜 없음', price: 500, kno: '당근 998', kdate: '', itemId: '', createdAt: Date.now() + 100, updatedAt: Date.now() });
+          dk.renderKs(true);
+          return { norm: vals.concat(['', 'abc', '2026-13-40']).map(v => [v, dk.ksNormDate(v)]) };
+        }""")
+        nm = dict(normres["norm"])
+        chk("날짜 표기(12-18·12월 18일·2026-12-18·12.18·1218·2026년 12월 18일·20261218·12/18 (금)·2026/12/18) 모두 MM/DD 키 하나로",
+            all(nm[v] == "12/18" for v in ["12-18", "12월 18일", "2026-12-18", "12.18", "1218",
+                                            "2026년 12월 18일", "20261218", "12/18 (금)", "2026/12/18"]) and
+            nm[""] == "" and nm["abc"] == "abc", normres["norm"])
+        gs = pg.evaluate(GROUPS)
+        dates = [g["date"] for g in gs]
+        g18 = [g for g in gs if g["date"] == "12/18"]
+        g20 = [g for g in gs if g["date"] == "12/20"]
+        gnone = [g for g in gs if g["date"] == "__none__"]
+        chk("같은 날짜 그룹 절대 중복 없음 — 12/18 그룹 1개에 11건(74,000원) · 12/20 1건 · 날짜 없음 1건",
+            dates.count("12/18") == 1 and dates.count("12/20") == 1 and dates.count("__none__") == 1 and
+            len(g18) == 1 and g18[0]["n"] == 11 and g18[0]["sum"] == 74000 and
+            len(g20) == 1 and g20[0]["n"] == 1 and g20[0]["sum"] == 7000 and
+            len(gnone) == 1 and gnone[0]["n"] == 1 and group_ok(gs), gs)
+        chk("날짜 오름차순 · 오늘 배지 · 헤더 소계 = 카드 금액 합",
+            dates == sorted(dates, key=lambda d: (int(d[:2]) * 100 + int(d[3:])) if re.match(r"^\d{2}/\d{2}$", d) else 99999) and
+            g18[0]["today"] == (today_k == "12/18") and
+            (today_k in ("12/18", "12/20") or not any(g["today"] for g in gs)), dates)
+        pg.evaluate("""() => {
+          const ks = window.__dk.ks;
+          ks.dispatches = ks.dispatches.filter(d => String(d.id).indexOf('nrm') !== 0);
+          window.__dk.renderKs(true);
+        }""")
+        pg.wait_for_timeout(200)
+        chk("정규화 확인용 기록 정리 후 원래 3건 · 2개 날짜 그룹 그대로",
+            pg.evaluate("window.__dk.ks.dispatches.length") == 3 and len(pg.evaluate(GROUPS)) == 2)
+        st = pg.evaluate(KS)
+        exp_t = [d for d in st["dispatches"] if norm_date(d["kdate"]) == today_k]
+        sp = pg.evaluate(STATS)
+        chk("지시서 3건 기준 집계 — 오늘 %d건 · %s원 / 전체 3건 · 77,000원" % (len(exp_t), won(sum(d["price"] for d in exp_t))),
+            sp["todayCnt"] == "%d건" % len(exp_t) and
+            sp["todayAmt"].replace(" ", "") == "%s원" % won(sum(d["price"] for d in exp_t)) and
+            sp["allCnt"] == "3건" and sp["allAmt"].replace(" ", "") == "77,000원", sp)
 
         pg.locator("#viewKship .dks-card", has_text="당근 777동").locator(".dks-ck").click()
         pg.wait_for_timeout(250)
@@ -371,6 +565,75 @@ def main():
         chk("출고완료 후 상단 칸 '0건' · 빈 상태 안내",
             "0건" in pg.evaluate("document.querySelectorAll('#viewKship .dks-t2')[1].innerText") and
             "출고 대기 없음" in pg.evaluate("document.getElementById('viewKship').innerText"))
+        chk("목록이 비어도 ↩️ 방금 3건 복구 버튼이 보임",
+            pg.evaluate("!!document.querySelector('#viewKship .dks-emptyundo')") and
+            "3건" in pg.evaluate("document.querySelector('#viewKship .dks-emptyundo').textContent"))
+
+        # ── 6b. 📊 매출확인 — 출고완료 매출 이력 날마다 · 기간조회 ──────────
+        pg.click("#viewKship .dks-salesbtn")
+        pg.wait_for_selector("#ksSalesSheet.on")
+        pg.wait_for_timeout(300)
+        st = pg.evaluate(KS)
+        done_list = st["doneList"]
+        dsum = sum(d["price"] for d in done_list)
+        mod = pg.evaluate("""() => ({
+          allCnt: document.querySelector('[data-km=all-cnt]').textContent,
+          allAmt: document.querySelector('[data-km=all-amt]').textContent.replace(/\s/g,''),
+          days: [...document.querySelectorAll('#ksSalesSheet .dks-mday')].map(d => ({
+            date: d.getAttribute('data-mdate'),
+            head: d.querySelector('.dks-mdayhd').innerText.replace(/\s+/g,' ').trim(),
+            n: d.querySelectorAll('.dks-mrow').length,
+            sum: [...d.querySelectorAll('.dks-mrow .dks-mamt')].reduce((a,b)=>a+parseInt(b.textContent.replace(/[^0-9]/g,''),10),0),
+            imgs: d.querySelectorAll('.dks-mrow .dks-mthumb img').length,
+            names: [...d.querySelectorAll('.dks-mrow .dks-mmain b')].map(e=>e.textContent)
+          })),
+          pCnt: document.querySelector('[data-km=period-cnt]').textContent,
+          pAmt: document.querySelector('[data-km=period-amt]').textContent.replace(/\s/g,''),
+          pImgs: document.querySelectorAll('#ksPeriodRes .dks-mpic').length,
+          from: document.querySelector('#ksFrom').value, to: document.querySelector('#ksTo').value,
+          sheetOn: !!document.querySelector('#ksSalesSheet.on')
+        })""")
+        chk("📊 매출확인 시트가 열리고 전체 출고완료 매출 3건 · 77,000원",
+            mod["sheetOn"] and mod["allCnt"] == "3건" and mod["allAmt"] == "77,000원", mod)
+        chk("날마다 매출 — 12/19(토) 1건 12,000원 · 12/18(금) 2건 65,000원 (날짜별 건수·금액·사진·품명)",
+            [d["date"] for d in mod["days"]] == [f"{ky}-12-19", f"{ky}-12-18"] and
+            mod["days"][0]["n"] == 1 and mod["days"][0]["sum"] == 12000 and "12/19 (토)" in mod["days"][0]["head"] and "테스트 니트" in mod["days"][0]["names"] and
+            mod["days"][1]["n"] == 2 and mod["days"][1]["sum"] == 65000 and "12/18 (금)" in mod["days"][1]["head"] and "수정한 후드 패딩" in mod["days"][1]["names"] and
+            sum(d["imgs"] for d in mod["days"]) == 3, mod["days"])
+        chk("기본 기간(이번 달 1일~오늘 %s) 합계 — 오늘까지 출고완료된 2건 65,000원 (내일 날짜 12/19 건은 제외) · 사진 2장" % today_k,
+            mod["from"] == f"{ky}-{km:02d}-01" and mod["to"] == f"{ky}-{km:02d}-{kd:02d}" and
+            mod["pCnt"] == "2건" and mod["pAmt"] == "65,000원" and mod["pImgs"] == 2, (mod["from"], mod["to"], mod["pCnt"], mod["pAmt"], mod["pImgs"]))
+        # 기간을 12/19 하루만 → 1건 · 12,000원
+        pg.fill("#ksFrom", f"{ky}-12-19")
+        pg.fill("#ksTo", f"{ky}-12-19")
+        pg.wait_for_timeout(300)
+        pr = pg.evaluate("""() => ({ cnt: document.querySelector('[data-km=period-cnt]').textContent,
+          amt: document.querySelector('[data-km=period-amt]').textContent.replace(/\\s/g,''),
+          imgs: document.querySelectorAll('#ksPeriodRes .dks-mpic').length,
+          rows: document.querySelectorAll('#ksPeriodRes .dks-mrow').length,
+          cap: [...document.querySelectorAll('#ksPeriodRes .dks-mpic i')].map(e => e.textContent) })""")
+        chk("기간조회 12/19~12/19 → 즉시 1건 · 12,000원 · 사진 1장(금액 표시)",
+            pr["cnt"] == "1건" and pr["amt"] == "12,000원" and pr["imgs"] == 1 and pr["rows"] == 1 and pr["cap"] == ["12,000"], pr)
+        pg.fill("#ksFrom", f"{ky}-12-18")
+        pg.fill("#ksTo", f"{ky}-12-19")
+        pg.wait_for_timeout(300)
+        pr = pg.evaluate("""() => ({ cnt: document.querySelector('[data-km=period-cnt]').textContent,
+          amt: document.querySelector('[data-km=period-amt]').textContent.replace(/\\s/g,''),
+          imgs: document.querySelectorAll('#ksPeriodRes .dks-mpic').length })""")
+        chk("기간조회 12/18~12/19 → 3건 · 77,000원 · 사진 3장",
+            pr["cnt"] == "3건" and pr["amt"] == "77,000원" and pr["imgs"] == 3, pr)
+        pg.screenshot(path=str(SHOTS / "v6_04_sales_modal_ko.png"), full_page=True)
+        overflow(pg, "매출확인 시트")
+        pg.fill("#ksFrom", f"{ky}-12-25")
+        pg.fill("#ksTo", f"{ky}-12-20")
+        pg.wait_for_timeout(250)
+        chk("시작일이 종료일보다 늦으면 안내",
+            "시작일이 종료일보다 늦어요" in pg.evaluate("document.querySelector('#ksPeriodRes').innerText"))
+        pg.fill("#ksFrom", f"{ky}-12-18")
+        pg.fill("#ksTo", f"{ky}-12-19")
+        pg.wait_for_timeout(200)
+        pg.click("#ksSalesSheet [data-close=ksSalesSheet]")
+        pg.wait_for_function("!document.querySelector('#ksSalesSheet').classList.contains('on')", timeout=3000)
         chk("↩️ 복구 버튼 켜짐", not pg.evaluate("document.querySelector('#viewKship .dks-bk-undo').disabled"))
         pg.screenshot(path=str(SHOTS / "v5_04_after_bulk_done_ko.png"), full_page=True)
 
@@ -449,9 +712,10 @@ def main():
         pg.click("#langBar button[data-lang=th]")
         pg.wait_for_timeout(400)
         th = pg.evaluate("document.getElementById('viewKship').innerText")
-        chk("태국어 — 2칸 바 สร้างใบสั่งส่ง | ใบสั่งส่ง · กู้คืน · ส่งแล้ว · เลือกทั้งหมด",
+        chk("태국어 — 2칸 바 สร้างใบสั่งส่ง | ใบสั่งส่ง · กู้คืน · ส่งแล้ว · เลือกทั้งหมด + 집계·매출확인·수정·삭제",
             pg.evaluate("document.documentElement.lang") == "th" and
-            all(w in th for w in ("สร้างใบสั่งส่ง", "ใบสั่งส่ง", "กู้คืน", "ส่งแล้ว", "เลือกทั้งหมด")), th[:220])
+            all(w in th for w in ("สร้างใบสั่งส่ง", "ใบสั่งส่ง", "กู้คืน", "ส่งแล้ว", "เลือกทั้งหมด",
+                                  "ส่งวันนี้", "ใบสั่งส่งทั้งหมด", "ตรวจยอดขาย", "แก้ไข", "ลบ")), th[:260])
         overflow(pg, "3탭 태국어")
         pg.screenshot(path=str(SHOTS / "v5_06_list_th.png"), full_page=True)
         pg.click("#viewKship .dks-t2[data-v=make]")
@@ -473,9 +737,19 @@ def main():
         pg.wait_for_function("window.__dk.ks.sub === 'list'", timeout=5000)
         pg.wait_for_timeout(300)
         en2 = pg.evaluate("document.getElementById('viewKship').innerText")
-        chk("영어 지시서 — Dispatch sheet · Select all · Shipped · Undo",
-            all(w in en2 for w in ("Dispatch sheet", "Select all", "Shipped", "Undo")),
-            (en2[:220], pg.evaluate("window.__dk.ks.sub"), pg.evaluate("document.getElementById('viewKship').innerHTML.length")))
+        chk("영어 지시서 — Dispatch sheet · Select all · Shipped · Undo + Today ship · All sheets · Sales · Edit · Delete",
+            all(w in en2 for w in ("Dispatch sheet", "Select all", "Shipped", "Undo",
+                                   "Today ship", "All sheets", "📊 Sales", "✏️ Edit", "🗑️ Delete")),
+            (en2[:260], pg.evaluate("window.__dk.ks.sub"), pg.evaluate("document.getElementById('viewKship').innerHTML.length")))
+        pg.click("#viewKship .dks-salesbtn")
+        pg.wait_for_selector("#ksSalesSheet.on")
+        pg.wait_for_timeout(250)
+        en3 = pg.evaluate("document.getElementById('ksSalesSheet').innerText")
+        chk("영어 매출확인 — Sales by period · Daily sales · Period total · From · To · No completed sales yet",
+            all(w in en3 for w in ("Sales by period", "Daily sales", "Period total", "From", "To", "No completed sales yet")), en3[:240])
+        overflow(pg, "매출확인 시트 영어")
+        pg.click("#ksSalesSheet [data-close=ksSalesSheet]")
+        pg.wait_for_timeout(200)
         overflow(pg, "3탭 영어 지시서")
         pg.screenshot(path=str(SHOTS / "v5_09_list_en.png"), full_page=True)
         pg.click("#langBar button[data-lang=ko]")
@@ -562,6 +836,119 @@ def main():
           ks.dispatches = ks.dispatches.filter(d => d.id !== id);
           ks.sales = { month: ks.sales.month, monthTotal: 0, total: 0, count: 0, updatedAt: Date.now() };
         }""", fsid)
+
+        # ── 14. 2번 탭 ✏️ 수정 · 🗑️ 삭제 → ↩️ 복구 / 1번 탭 ↩️ 사진 복구 ──
+        pg.evaluate("""() => {
+          const dk = window.__dk; const log = [];
+          window.__fsLog2 = log;
+          const stack = {};
+          const ref = (...parts) => ({ path: parts.join('/') });
+          dk.sync.fs = {
+            collection: (db, ...r) => ref(...r),
+            doc: (db, ...r) => ref(...r),
+            setDoc: (rf, data, opts) => { log.push({ op: 'set', path: rf.path, data: data }); stack[rf.path] = Object.assign({}, stack[rf.path] || {}, data); return Promise.resolve(); },
+            deleteDoc: (rf) => { log.push({ op: 'del', path: rf.path }); delete stack[rf.path]; return Promise.resolve(); },
+            getDoc: (rf) => Promise.resolve({ exists: () => !!stack[rf.path], data: () => stack[rf.path] }),
+            getDocs: (rf) => {
+              const out = [];
+              Object.keys(stack).forEach(k => { if (k.indexOf(rf.path + '/') === 0) out.push({ id: k.split('/').pop(), data: () => stack[k], ref: { path: k } }); });
+              return Promise.resolve({ forEach: cb => out.forEach(cb) });
+            },
+            onSnapshot: () => {}
+          };
+          const docData = { no: 'A901', price: 0, note: '', name: '수정 전 니트', chest: '50', len: '65', size: 'L', desc: '', ts: Date.now(), at: Date.now(), uid: 'u', n: 1, done: false, doneAt: 0, aiAt: 0, aiSex: '', bjq: 0, kno: '', kdt: '', ths: ['data:image/jpeg;base64,AAA'] };
+          stack['shops/dream-karrot-only/share/shT1'] = docData;
+          stack['shops/dream-karrot-only/share/shT1/photos/p0'] = { d: 'data:image/jpeg;base64,AAA', i: 0, kind: 'cut', at: docData.ts };
+          dk.share.items = [Object.assign({ id: 'shT1' }, docData)];
+          dk.share.mode = 'live';
+        }""")
+        pg.click(".tabs button[data-tab=share]")
+        pg.wait_for_selector("#viewShare:not([hidden])")
+        pg.evaluate("window.__dk.renderShare(true)")
+        pg.wait_for_timeout(300)
+        sh1 = pg.evaluate("""() => {
+          const c = document.querySelector('#shList .scard[data-id="shT1"]');
+          return { has: !!c, txt: c ? c.innerText.replace(/\\n/g, ' | ') : '',
+                   btns: c ? [...c.querySelectorAll('.stop button')].map(b => b.innerText.trim() || b.getAttribute('aria-label') || '') : [],
+                   undoHidden: document.getElementById('shUndo').hidden };
+        }""")
+        chk("2번 탭 카드에 ✏️ 수정 · 🗑 삭제 버튼 있음",
+            sh1["has"] and "수정 전 니트" in sh1["txt"] and "✏️" in sh1["btns"] and "🗑" in sh1["btns"], sh1)
+        pg.locator('#shList .scard[data-id="shT1"]').locator(".stop button", has_text="✏️").click()
+        pg.wait_for_selector("#shEditSheet.on")
+        chk("✏️ 수정 시트 — 기존 값(A901 · 수정 전 니트 · 50 · 65 · L) 들어옴",
+            (pg.input_value("#shEditNo"), pg.input_value("#shEditName"), pg.input_value("#shEditChest"),
+             pg.input_value("#shEditLen"), pg.input_value("#shEditSize")) == ("A901", "수정 전 니트", "50", "65", "L"),
+            (pg.input_value("#shEditNo"), pg.input_value("#shEditName"), pg.input_value("#shEditChest")))
+        pg.screenshot(path=str(SHOTS / "v6_05_share_edit_ko.png"), full_page=True)
+        overflow(pg, "2번 탭 수정 시트")
+        pg.fill("#shEditName", "수정한 니트")
+        pg.fill("#shEditChest", "52")
+        pg.click("#shEditSave")
+        pg.wait_for_function("!document.querySelector('#shEditSheet').classList.contains('on')", timeout=5000)
+        pg.wait_for_timeout(300)
+        s2 = pg.evaluate("""() => {
+          const c = document.querySelector('#shList .scard[data-id="shT1"]');
+          return { log: window.__fsLog2, txt: c ? c.innerText : '', item: window.__dk.share.items.find(x => x.id === 'shT1') || null };
+        }""")
+        edit_set = [c for c in s2["log"] if c["op"] == "set" and c["path"] == "shops/dream-karrot-only/share/shT1"]
+        chk("✏️ 상품 수정 저장 — shops/dream-karrot-only/share/shT1 에 머지 저장 · 카드에 바로 반영",
+            len(edit_set) == 1 and edit_set[0]["data"].get("name") == "수정한 니트" and edit_set[0]["data"].get("chest") == "52" and
+            s2["item"] and s2["item"]["name"] == "수정한 니트" and "수정한 니트" in s2["txt"] and "가단 52cm" in s2["txt"],
+            (edit_set[:1], s2["txt"][:120]))
+        pg.locator('#shList .scard[data-id="shT1"]').locator(".stop button", has_text="🗑").click()
+        pg.wait_for_function("window.__dk.share.items.length === 0", timeout=5000)
+        pg.wait_for_timeout(300)
+        d1 = pg.evaluate("""() => ({ log: window.__fsLog2, n: window.__dk.share.items.length,
+          undoHidden: document.getElementById('shUndo').hidden }) """)
+        del_paths = [c["path"] for c in d1["log"] if c["op"] == "del"]
+        chk("🗑 상품 삭제 — 상품 문서 + 사진 문서 삭제 요청 (shops/dream-karrot-only/share/shT1)",
+            "shops/dream-karrot-only/share/shT1" in del_paths and
+            any(p.endswith("/photos/p0") for p in del_paths), del_paths)
+        chk("삭제 후 ↩️ 복구 버튼이 보임", not d1["undoHidden"] and d1["n"] == 0, d1)
+        pg.screenshot(path=str(SHOTS / "v6_06_share_undo_ko.png"), full_page=True)
+        pg.click("#shUndo")
+        pg.wait_for_function("window.__dk.share.items.length === 1 && window.__dk.share.items[0].name === '수정한 니트'", timeout=5000)
+        pg.wait_for_timeout(300)
+        u1 = pg.evaluate("""() => {
+          const c = document.querySelector('#shList .scard[data-id="shT1"]');
+          return { log: window.__fsLog2, n: window.__dk.share.items.length,
+                   undoHidden: document.getElementById('shUndo').hidden, txt: c ? c.innerText : '' };
+        }""")
+        back_doc = [c for c in u1["log"] if c["op"] == "set" and c["path"] == "shops/dream-karrot-only/share/shT1"]
+        back_ph = [c for c in u1["log"] if c["op"] == "set" and c["path"] == "shops/dream-karrot-only/share/shT1/photos/p0"]
+        chk("↩️ 복구 — 같은 id 로 상품 문서·사진 문서 되살림 · 카드 다시 보임",
+            len(back_doc) >= 2 and len(back_ph) == 1 and u1["n"] == 1 and "수정한 니트" in u1["txt"] and u1["undoHidden"],
+            (len(back_doc), len(back_ph), u1["txt"][:100]))
+
+        # 1번 탭 — 사진 올리고 '사진 모두 지우기' → ↩️ 복구
+        pg.click(".tabs button[data-tab=capture]")
+        pg.wait_for_selector("#viewCapture:not([hidden])")
+        pg.set_input_files("#stAlbum", str(FX / "ks_product.jpg"))
+        pg.wait_for_function("window.__dk.photos().length === 1", timeout=25000)
+        pg.wait_for_timeout(400)
+        pg.click("#stClear")
+        pg.wait_for_timeout(200)
+        chk("1번 탭 사진 모두 지우기 → 0장 · ↩️ 복구 버튼 나타남",
+            pg.evaluate("window.__dk.photos().length") == 0 and
+            not pg.evaluate("document.getElementById('stUndo').hidden"))
+        pg.click("#stUndo")
+        pg.wait_for_timeout(400)
+        chk("1번 탭 ↩️ 복구 → 사진 1장 그대로 돌아옴",
+            pg.evaluate("window.__dk.photos().length") == 1 and
+            pg.evaluate("document.querySelectorAll('#stPGrid .pcell').length") == 1 and
+            pg.evaluate("document.getElementById('stUndo').hidden"))
+        pg.screenshot(path=str(SHOTS / "v6_07_capture_undo_ko.png"), full_page=True)
+        pg.click(".tabs button[data-tab=kship]")
+        pg.wait_for_timeout(300)
+
+        # ── 14b. 데이터 격리 — localStorage 키·Firestore 경로 ────────────
+        keys = pg.evaluate("Object.keys(localStorage)")
+        chk("localStorage 키가 전부 dkonly_ 접두사 (%d개)" % len(keys), all(k.startswith("dkonly_") for k in keys), keys[:8])
+        joined_bodies = "\n".join(FS_BODIES)
+        chk("Firestore 요청은 shops/dream-karrot-only 만 (seori-karrot·shops/dream 경로 0건)",
+            "dream-karrot-only" in joined_bodies and "seori-karrot" not in joined_bodies and
+            "shops/dream/" not in joined_bodies, (len(joined_bodies), "seori" in joined_bodies))
 
         harness = ("Failed to load resource", "net::ERR_FAILED", "WebChannel", "net::ERR_ABORTED")
         real_err = [e for e in console_errors if not any(h in e for h in harness)]
