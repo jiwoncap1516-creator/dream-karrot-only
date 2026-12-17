@@ -1,0 +1,2528 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>🥕 드림 당근셀러</title>
+<meta name="description" content="위탁 판매자 전용 당근 앱 — 사진 분할 · 상품 다운 · 당근 출고지시서와 매출" />
+<meta name="theme-color" content="#0F5132" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="🥕 드림 당근셀러" />
+<meta name="format-detection" content="telephone=no" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+<link rel="icon" type="image/png" href="./icon-192.png" />
+<style>
+@font-face {
+  font-family: "Noto Sans Thai";
+  src: url("./NotoSansThai.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --g: #0F5132;
+  --g2: #146C43;
+  --g3: #1B7A40;
+  --g-soft: #E8F3EC;
+  --g-line: #BFDCCB;
+  --g-tint: #F2F8F4;
+  --o: #FF6F0F;
+  --o-d: #E85D04;
+  --o-soft: #FFF1E6;
+  --o-line: #FFD3B3;
+  --o-tint: #FFF8F2;
+  --cream: #FBF7F0;
+  --card: #FFFFFF;
+  --ink: #1A1D1B;
+  --ink2: #3D4440;
+  --sub: #6C756F;
+  --mut: #98A19B;
+  --line: #E7E3DA;
+  --red: #D4382A;
+  --red-soft: #FDECEA;
+  --kakao: #FEE500;
+  --r: 18px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+html { background: var(--cream); }
+body {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  margin: 0 auto;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: "Noto Sans KR", "Noto Sans CJK KR", "Noto Sans Thai", "Noto Color Emoji", -apple-system, BlinkMacSystemFont, "Malgun Gothic", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.35;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+button, input { font-family: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .55; }
+
+/* ── 상단 헤더 (딥 에메랄드/포레스트 그린) ───────────────────── */
+.top {
+  position: sticky; top: 0; z-index: 30;
+  background: linear-gradient(135deg, #146C43 0%, #0F5132 100%);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) 14px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, .10);
+  box-shadow: 0 8px 20px -16px rgba(15, 81, 50, .9);
+}
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.logo {
+  width: 34px; height: 34px; flex: 0 0 auto;
+  border-radius: 11px;
+  background: linear-gradient(150deg, #FF8A33, #FF6F0F);
+  display: grid; place-items: center;
+  font-size: 19px; line-height: 1;
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .55), inset 0 0 0 1.5px rgba(255, 255, 255, .28);
+}
+.brand h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: -.4px;
+  white-space: nowrap;
+  color: #fff;
+}
+.lang {
+  display: flex; align-items: center; gap: 2px;
+  background: rgba(255, 255, 255, .16);
+  border-radius: 999px;
+  padding: 3px;
+  flex: 0 0 auto;
+}
+.lang button {
+  border: 0; background: transparent;
+  font-size: 11.5px; font-weight: 800;
+  color: rgba(255, 255, 255, .8);
+  padding: 5px 8px;
+  border-radius: 999px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.lang button.on {
+  background: #fff; color: var(--g);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .18);
+}
+
+/* 클라우드 동기화 배지 */
+.cloudbar {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 16px;
+  background: #EAF5EE;
+  border-bottom: 1px solid #CFE6D8;
+  font-size: 11.5px; font-weight: 800; color: #146C43;
+  min-width: 0;
+}
+.cloudbar .dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #22C55E;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, .18);
+  flex: 0 0 auto;
+}
+.cloudbar .sep { color: #9BCBAA; }
+.cloudbar .muted { color: #4E8C63; font-weight: 700; white-space: nowrap; }
+.cloudbar .right { margin-left: auto; color: #4E8C63; font-weight: 700; font-size: 11px; white-space: nowrap; }
+.cloudbar.off { background: #FFF7EC; border-bottom-color: var(--o-line); color: #8A4B12; }
+.cloudbar.off .dot { background: #F59E0B; box-shadow: 0 0 0 3px rgba(245, 158, 11, .18); }
+.cloudbar.off .sep, .cloudbar.off .muted, .cloudbar.off .right { color: #A8785A; }
+
+/* 아이폰 홈 화면 추가 안내 배너 */
+.a2hs {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 14px;
+  background: #FFF7EC;
+  border-bottom: 1px solid var(--o-line);
+}
+.a2hs[hidden] { display: none; }
+.a2hs img { width: 30px; height: 30px; border-radius: 8px; flex: 0 0 auto; box-shadow: 0 2px 6px rgba(0, 0, 0, .14); }
+.a2hs-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.a2hs-tx b { font-size: 12px; font-weight: 900; color: #8A4B12; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.a2hs-tx small { font-size: 10.5px; font-weight: 700; color: #A8785A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.a2hs button {
+  flex: 0 0 auto; height: 26px; border-radius: 999px;
+  border: 1.5px solid var(--o-line); background: #fff; color: var(--o-d);
+  font-size: 10.5px; font-weight: 900; padding: 0 9px; white-space: nowrap;
+}
+
+/* ── 본문 ─────────────────────────────────────────────────── */
+.wrap {
+  flex: 1;
+  display: flex; flex-direction: column;
+  gap: 8px;
+  padding: 11px 14px 12px;
+  min-width: 0;
+}
+.sec-head { display: flex; align-items: baseline; gap: 8px; padding: 2px 2px 0; min-width: 0; }
+.sec-head h2 { margin: 0; font-size: 16px; font-weight: 900; letter-spacing: -.3px; white-space: nowrap; color: var(--ink); }
+.sec-head h2 em { font-style: normal; color: var(--o); font-size: 15px; margin-left: 2px; }
+.sec-head .sec-sub { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--mut); white-space: nowrap; }
+.hintline { margin: -2px 2px 0; font-size: 11.5px; font-weight: 700; color: var(--sub); line-height: 1.4; }
+.hintline b { color: var(--o-d); font-weight: 900; }
+.foot { margin: 2px 0 0; text-align: center; font-size: 11.5px; font-weight: 700; color: var(--mut); }
+
+/* ── 1번 탭 · 촬영 버튼 ───────────────────────────────────── */
+.capture { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.shoot {
+  border: 1.5px solid var(--line);
+  background: #fff;
+  border-radius: 16px;
+  min-height: 84px;
+  padding: 12px 10px;
+  display: flex; align-items: center; gap: 9px;
+  text-align: left;
+  color: var(--ink);
+  box-shadow: 0 10px 22px -20px rgba(17, 24, 39, .55);
+  min-width: 0;
+}
+.shoot .sic {
+  width: 38px; height: 38px; flex: 0 0 auto;
+  border-radius: 12px;
+  display: grid; place-items: center;
+  font-size: 20px; line-height: 1;
+}
+.shoot.cam {
+  background: linear-gradient(155deg, #1B7A40, #0F5132);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 12px 22px -14px rgba(15, 81, 50, .9);
+}
+.shoot.cam .sic { background: rgba(255, 255, 255, .18); }
+.shoot.alb .sic { background: var(--g-soft); }
+.shoot .stx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.shoot .stx b { font-size: 14px; font-weight: 900; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shoot .stx small { font-size: 10.5px; font-weight: 700; opacity: .82; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shoot.alb .stx small { color: var(--sub); }
+
+/* ── 1번 탭 · 분할 사진 카드 ───────────────────────────────── */
+.item {
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  padding: 9px;
+  display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 10px 24px -22px rgba(17, 24, 39, .6);
+  min-width: 0;
+}
+.cutbtn { flex: 0 0 auto; padding: 0; border: 0; background: transparent; display: block; border-radius: 15px; }
+.thumb {
+  width: 100px; height: 125px; flex: 0 0 auto;
+  border-radius: 15px; overflow: hidden;
+  background: #EFEBE4;
+  position: relative;
+  display: block;
+  box-shadow: 0 0 0 1.5px rgba(17, 24, 39, .06);
+}
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.thumb .cut {
+  position: absolute; top: 5px; left: 5px;
+  background: rgba(15, 50, 32, .74); color: #fff;
+  font-size: 9.5px; font-weight: 800;
+  padding: 2px 6px; border-radius: 7px; line-height: 1.1;
+  white-space: nowrap;
+}
+.item-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.srow { display: flex; align-items: stretch; gap: 5px; min-width: 0; }
+.fld3 {
+  flex: 1 1 0; min-width: 0;
+  display: flex; align-items: center; gap: 3px;
+  height: 40px;
+  padding: 0 7px;
+  border: 1.5px solid #E3E0D8;
+  border-radius: 12px;
+  background: #fff;
+}
+.fld3 i { font-style: normal; font-size: 10px; font-weight: 800; color: var(--mut); white-space: nowrap; letter-spacing: -.2px; }
+.fld3 input {
+  flex: 1 1 auto; width: 100%; min-width: 0;
+  border: 0; outline: none; background: transparent;
+  padding: 0; margin: 0;
+  font-size: 13px; font-weight: 900; color: var(--ink);
+  letter-spacing: -.1px;
+}
+.fld3 input::placeholder { color: #C6C9CF; font-weight: 800; }
+.fld3 em { font-style: normal; font-size: 9.5px; font-weight: 800; color: var(--mut); }
+.fld3.sz { border-color: var(--g-line); background: var(--g-tint); }
+.fld3.sz input { color: var(--g); }
+.fld3.no input { color: var(--g); }
+.sbtn {
+  flex: 0 0 auto; width: 50px;
+  border: 0; border-radius: 12px;
+  background: linear-gradient(155deg, #1B7A40, #0F5132);
+  color: #fff;
+  font-size: 11px; font-weight: 900; letter-spacing: -.2px;
+  padding: 0;
+  box-shadow: 0 8px 16px -12px rgba(15, 81, 50, .9);
+  white-space: nowrap;
+}
+.sbtn.on { background: var(--g-soft); color: var(--g); box-shadow: none; border: 1.5px solid var(--g-line); font-size: 14px; }
+
+/* ── 하단 큰 액션 ──────────────────────────────────────────── */
+.actions-dock { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.actions-dock .note { margin: 0; text-align: center; font-size: 11px; font-weight: 700; color: var(--mut); white-space: nowrap; }
+.actions-dock .note b { color: var(--o-d); font-weight: 900; }
+.act-row { display: grid; grid-template-columns: 1.12fr 1fr; gap: 8px; }
+.act {
+  height: 54px;
+  border-radius: 16px;
+  border: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 14.5px; font-weight: 900; letter-spacing: -.2px;
+  white-space: nowrap;
+  padding: 0 6px;
+  min-width: 0;
+}
+.act.full { width: 100%; }
+.act.save {
+  background: linear-gradient(155deg, #FF7E24, #FF6F0F);
+  color: #fff;
+  box-shadow: 0 12px 22px -14px rgba(232, 93, 4, .9);
+}
+.act.kakao { background: var(--kakao); color: #191919; box-shadow: 0 10px 20px -16px rgba(180, 160, 0, .9); }
+.act span { font-size: 17px; line-height: 1; }
+.act.top48 { height: 46px; font-size: 13px; gap: 5px; }
+.act.top48 span { font-size: 15px; }
+.act.tb {
+  height: 42px;
+  font-size: 12.5px;
+  gap: 4px;
+  background: #fff;
+  border: 1.5px solid var(--g-line);
+  color: var(--g);
+  box-shadow: none;
+  border-radius: 13px;
+}
+.act.tb span { font-size: 13px; }
+.act.tb.kakao { border-color: #EFDC79; color: #7C6A00; background: #FFFDF0; }
+
+.tipcard {
+  background: #fff;
+  border: 1.5px dashed var(--g-line);
+  border-radius: 14px;
+  padding: 8px 11px;
+  font-size: 11px; font-weight: 800; color: #4E7A60;
+  line-height: 1.4;
+}
+.tipcard b { color: var(--g); font-weight: 900; }
+.tipcard span { color: var(--mut); font-weight: 700; }
+
+/* ── 2번 탭 · 상품 다운 ───────────────────────────────────── */
+.selbar {
+  display: flex; align-items: center; gap: 8px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 7px 10px;
+  min-width: 0;
+}
+.selbar .all {
+  border: 0; background: transparent; padding: 0;
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 900; color: var(--ink);
+  white-space: nowrap;
+}
+.selbar .all i {
+  font-style: normal;
+  width: 20px; height: 20px;
+  border-radius: 7px;
+  background: var(--g); color: #fff;
+  display: grid; place-items: center;
+  font-size: 12px; font-weight: 900; line-height: 1;
+}
+.selbar .all b { color: var(--o-d); }
+.selbar .sz2 { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--mut); white-space: nowrap; }
+
+.dlcard {
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 17px;
+  padding: 9px;
+  display: flex; flex-direction: column; gap: 6px;
+  box-shadow: 0 10px 24px -24px rgba(17, 24, 39, .6);
+  min-width: 0;
+}
+.dlcard.pick { border-color: var(--g-line); background: #FCFDFB; }
+.dl-top { display: flex; gap: 9px; min-width: 0; align-items: flex-start; }
+.dlcard .thumb { width: 66px; height: 82px; border-radius: 12px; }
+.dlcard .thumb .cut { top: auto; left: auto; bottom: 3px; right: 3px; font-size: 8px; padding: 1px 4px; background: rgba(15, 50, 32, .76); }
+.dinfo { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.dl1 { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.dl1 .no2 {
+  flex: 0 0 auto;
+  font-size: 10.5px; font-weight: 900; letter-spacing: .2px;
+  color: var(--g); background: var(--g-soft);
+  border-radius: 999px; padding: 2px 7px; line-height: 1.2;
+}
+.dl1 .spec {
+  flex: 0 1 auto; min-width: 0;
+  font-size: 10.5px; font-weight: 800; color: var(--sub);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dinfo .nm {
+  margin: 0;
+  font-size: 14px; font-weight: 900; letter-spacing: -.25px;
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dinfo .desc {
+  margin: 0;
+  font-size: 10.5px; font-weight: 700; color: var(--sub);
+  line-height: 1.35;
+  white-space: pre-line;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.dbtns { display: grid; grid-template-columns: 1fr 1.16fr; gap: 6px; }
+.dbtn {
+  height: 32px; border-radius: 10px; border: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  font-size: 12px; font-weight: 900; letter-spacing: -.2px;
+  padding: 0 6px; white-space: nowrap;
+}
+.dbtn span { font-size: 13px; line-height: 1; }
+.dbtn.cp { background: #fff; border: 1.5px solid var(--g-line); color: var(--g); }
+.dbtn.dn {
+  background: linear-gradient(155deg, #1B7A40, #0F5132);
+  color: #fff;
+  box-shadow: 0 8px 16px -12px rgba(15, 81, 50, .9);
+}
+.ck {
+  position: absolute; top: 3px; left: 3px;
+  width: 20px; height: 20px;
+  border-radius: 7px;
+  border: 2px solid #fff;
+  background: var(--o);
+  color: #fff;
+  display: grid; place-items: center;
+  font-size: 11px; font-weight: 900; line-height: 1; padding: 0;
+  box-shadow: 0 2px 6px rgba(17, 24, 39, .2);
+}
+.ck.off { background: #fff; color: transparent; border-color: #D6D9D4; }
+
+/* ── 3번 탭 · 판매 등록 폼 ─────────────────────────────────── */
+.formcard {
+  background: #fff;
+  border: 1.5px solid var(--g-line);
+  border-radius: var(--r);
+  padding: 9px;
+  display: flex; flex-direction: column; gap: 4px;
+  box-shadow: 0 14px 26px -22px rgba(15, 81, 50, .85);
+  min-width: 0;
+}
+.fc-head { display: flex; align-items: baseline; gap: 7px; }
+.fc-head h2 { margin: 0; font-size: 15px; font-weight: 900; letter-spacing: -.3px; color: var(--ink); white-space: nowrap; }
+.fc-head h2 .plus { color: var(--o); margin-right: 1px; }
+.fc-head .fc-sub { margin-left: auto; font-size: 10.5px; font-weight: 800; color: var(--g); white-space: nowrap; }
+.shotrow { display: flex; align-items: stretch; gap: 6px; min-width: 0; }
+.shot {
+  width: 42px; height: 42px; flex: 0 0 auto;
+  border-radius: 11px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  overflow: hidden; position: relative; padding: 0;
+}
+.shot .sico { font-size: 16px; line-height: 1; }
+.shot em {
+  font-style: normal;
+  font-size: 7.5px; font-weight: 900; color: var(--g);
+  background: var(--g-soft); border-radius: 4px; padding: 1px 3px;
+  white-space: nowrap; line-height: 1.2;
+}
+.shotpic {
+  width: 42px; height: 42px; flex: 0 0 auto;
+  border-radius: 11px; overflow: hidden; position: relative;
+  border: 1.5px solid var(--g-line); padding: 0; background: #EFEBE4;
+}
+.shotpic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.shotpic .x {
+  position: absolute; top: -1px; right: -1px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: rgba(20, 24, 22, .78); color: #fff;
+  font-size: 10px; font-weight: 900; line-height: 1;
+  display: grid; place-items: center;
+}
+.addshot {
+  width: 42px; height: 42px; flex: 0 0 auto;
+  border-radius: 11px;
+  border: 1.5px dashed #FFB98A;
+  background: var(--o-tint);
+  color: var(--o-d);
+  font-size: 15px; font-weight: 900;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  padding: 0; line-height: 1.1;
+}
+.addshot small { font-size: 7.5px; font-weight: 900; }
+.aifill {
+  flex: 1 1 auto; min-width: 0;
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  background: linear-gradient(150deg, #F2F8F4, #FCFEFC);
+  border: 1.5px solid var(--g-line);
+  border-radius: 12px;
+  padding: 5px 8px;
+}
+.aifill b { font-size: 10.5px; font-weight: 900; color: var(--g); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aifill small { font-size: 9.5px; font-weight: 700; color: #5E8C72; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aifill.warn { background: var(--o-tint); border-color: var(--o-line); }
+.aifill.warn b { color: var(--o-d); }
+.aifill.warn small { color: #A8785A; }
+
+.formrow { display: flex; gap: 8px; align-items: flex-end; min-width: 0; }
+.formrow > .mini { flex: 1 1 auto; min-width: 0; }
+.formrow > .mini.dt { flex: 0 0 138px; }
+.formrow > .mini.money { flex: 0 0 116px; }
+.dtwrap { display: flex; gap: 5px; min-width: 0; }
+.dtwrap input { flex: 1 1 auto; min-width: 0; text-align: center; padding: 0 6px; font-size: 14.5px; letter-spacing: .3px; }
+.cal {
+  flex: 0 0 44px; width: 44px; height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid var(--g-line);
+  background: var(--g-soft);
+  font-size: 17px; line-height: 1;
+  display: grid; place-items: center; padding: 0;
+}
+.cal { height: 40px; }
+.mini { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.mini > span.lb { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 800; color: var(--sub); white-space: nowrap; }
+.mini .auto {
+  font-style: normal;
+  font-size: 9px; font-weight: 900;
+  color: var(--g); background: var(--g-soft);
+  border-radius: 999px; padding: 1px 5px;
+  line-height: 1.2;
+}
+.inwrap { position: relative; display: flex; align-items: center; min-width: 0; }
+.inwrap input { padding-right: 22px; }
+.inwrap .unit {
+  position: absolute; right: 8px;
+  font-size: 11px; font-weight: 800; color: var(--sub);
+  pointer-events: none;
+}
+.mini input {
+  width: 100%; min-width: 0;
+  height: 40px;
+  border: 1.5px solid var(--g-line);
+  border-radius: 11px;
+  background: #FCFDFB;
+  padding: 0 10px;
+  font-size: 14px; font-weight: 900; color: var(--ink);
+  letter-spacing: -.1px;
+  outline: none;
+  text-overflow: ellipsis;
+}
+.mini input::placeholder { color: #BFC6BF; font-weight: 700; font-size: 12px; }
+.mini.money input { text-align: right; padding-right: 22px; padding-left: 8px; }
+.mini.money input::placeholder { text-align: right; }
+.submit {
+  height: 44px;
+  border: 0; border-radius: 13px;
+  background: linear-gradient(155deg, #FF7E24, #FF6F0F);
+  color: #fff;
+  font-size: 14.5px; font-weight: 900; letter-spacing: -.1px;
+  box-shadow: 0 10px 20px -14px rgba(232, 93, 4, .9);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding: 0 8px;
+  margin-top: 2px;
+}
+.formbar {
+  width: 100%;
+  display: flex; align-items: center; gap: 6px;
+  background: #fff;
+  border: 1.5px solid var(--g-line);
+  border-radius: 14px;
+  padding: 0 12px;
+  height: 44px;
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 10px 22px -20px rgba(15, 81, 50, .7);
+  min-width: 0;
+}
+.formbar b { font-size: 13.5px; font-weight: 900; color: var(--g); white-space: nowrap; }
+.formbar b .plus { color: var(--o); margin-right: 3px; }
+.formbar small { font-size: 10.5px; font-weight: 700; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.formbar i { margin-left: auto; font-style: normal; color: var(--g); font-size: 17px; font-weight: 900; }
+
+/* ── 단계 탭 (2단계) ──────────────────────────────────────── */
+.steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.step {
+  position: relative;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  border-radius: 13px;
+  padding: 4px 4px 3px;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  color: #6E747D;
+  min-width: 0;
+}
+.step .sl { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 900; letter-spacing: -.2px; white-space: nowrap; line-height: 1.2; }
+.step .sl i {
+  font-style: normal;
+  min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 999px;
+  background: #EEF0EC; color: #6E747D;
+  font-size: 10.5px; font-weight: 900;
+  display: inline-grid; place-items: center; line-height: 1;
+}
+.step .sth { font-size: 9.5px; font-weight: 700; color: #A3A8A0; white-space: nowrap; }
+.step.on {
+  background: linear-gradient(155deg, #1B7A40, #0F5132);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 20px -12px rgba(15, 81, 50, .85);
+}
+.step.on .sl i { background: rgba(255, 255, 255, .24); color: #fff; }
+.step.on .sth { color: rgba(255, 255, 255, .82); }
+
+.dayhead { display: flex; align-items: baseline; gap: 7px; padding: 1px 2px 0; min-width: 0; }
+.dayhead b { font-size: 13.5px; font-weight: 900; letter-spacing: -.2px; white-space: nowrap; color: var(--ink); }
+.dayhead span { font-size: 11px; font-weight: 800; color: var(--g); white-space: nowrap; }
+.dayhead .dright { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--mut); white-space: nowrap; }
+
+/* ── 출고지시서 카드 ──────────────────────────────────────── */
+.kscard {
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r);
+  padding: 7px;
+  display: flex; flex-direction: column; gap: 5px;
+  box-shadow: 0 12px 26px -22px rgba(15, 81, 50, .55);
+  min-width: 0;
+}
+.ks-top { display: flex; gap: 9px; min-width: 0; }
+.kscard .thumb { width: 60px; height: 64px; border-radius: 11px; }
+.ks-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ks-l1 { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.ks-l1 .no {
+  flex: 0 0 auto;
+  font-size: 10.5px; font-weight: 900; letter-spacing: .2px;
+  color: var(--g); background: var(--g-soft);
+  border-radius: 999px; padding: 2px 7px; line-height: 1.2;
+}
+.ks-dt {
+  margin-left: auto;
+  font-size: 10.5px; font-weight: 900; color: var(--g);
+  background: var(--g-tint);
+  border: 1px solid var(--g-line);
+  border-radius: 999px; padding: 2px 7px;
+  white-space: nowrap;
+}
+.ks-nm { margin: 0; font-size: 13.5px; font-weight: 900; letter-spacing: -.2px; line-height: 1.2; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ks-kno {
+  display: flex; align-items: center; gap: 5px;
+  height: 28px; padding: 0 8px;
+  border-radius: 10px;
+  background: var(--g-tint);
+  border: 1.5px solid var(--g-line);
+  min-width: 0;
+}
+.ks-kno i { font-style: normal; font-size: 9.5px; font-weight: 900; color: #5E8C72; white-space: nowrap; }
+.ks-kno b { font-size: 14px; font-weight: 900; color: var(--g); letter-spacing: -.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ks-price {
+  display: flex; align-items: baseline; gap: 6px;
+  background: linear-gradient(100deg, #FFF3E8, #FFF8F2);
+  border: 1.5px solid var(--o-line);
+  border-radius: 12px;
+  padding: 2px 9px;
+}
+.ks-price .plab { font-size: 10.5px; font-weight: 900; color: #B08453; white-space: nowrap; }
+.ks-price b { margin-left: auto; font-size: 21px; font-weight: 900; color: var(--o-d); letter-spacing: -.7px; line-height: 1.25; white-space: nowrap; }
+.ks-price b em { font-style: normal; font-size: 12px; font-weight: 800; color: #B08453; letter-spacing: 0; margin-left: 2px; }
+.ks-acts { display: grid; grid-template-columns: 1fr 1.35fr 46px; gap: 6px; }
+.kb {
+  height: 36px;
+  border-radius: 12px;
+  border: 0;
+  font-size: 12.5px; font-weight: 900; letter-spacing: -.1px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  white-space: nowrap;
+  padding: 0 4px;
+  min-width: 0;
+}
+.kb.prev { background: #F1F2EE; color: #4B5058; }
+.kb.done { background: linear-gradient(155deg, #1B7A40, #0F5132); color: #fff; box-shadow: 0 8px 16px -12px rgba(15, 81, 50, .85); }
+.kb.del { background: var(--red-soft); color: var(--red); font-size: 14px; padding: 0; }
+
+/* ── 출고 완료 · 매출 요약 ────────────────────────────────── */
+.sumcard {
+  background: linear-gradient(160deg, #FFFFFF, #F6FBF7);
+  border: 1.5px solid var(--g-line);
+  border-radius: 20px;
+  padding: 11px 12px;
+  display: flex; flex-direction: column; gap: 5px;
+  box-shadow: 0 16px 30px -24px rgba(15, 50, 32, .8);
+}
+.sum-h { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sum-h .ttl { font-size: 12.5px; font-weight: 900; color: var(--ink2); white-space: nowrap; }
+.sum-h .cnt { font-size: 10px; font-weight: 900; color: #fff; background: var(--g); border-radius: 999px; padding: 2px 6px; line-height: 1.2; white-space: nowrap; }
+.sum-h .reset {
+  margin-left: auto;
+  height: 28px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--sub);
+  font-size: 10.5px; font-weight: 900;
+  padding: 0 9px;
+  white-space: nowrap;
+}
+.sum-num { display: flex; align-items: baseline; gap: 4px; font-size: 33px; font-weight: 900; letter-spacing: -1.4px; color: var(--g); line-height: 1.08; white-space: nowrap; }
+.sum-num em { font-style: normal; font-size: 14px; font-weight: 900; color: var(--sub); letter-spacing: 0; }
+.sum-total { display: flex; align-items: baseline; gap: 6px; border-top: 1px dashed var(--g-line); padding-top: 6px; }
+.sum-total span { font-size: 11.5px; font-weight: 900; color: var(--sub); white-space: nowrap; }
+.sum-total b { margin-left: auto; font-size: 16.5px; font-weight: 900; color: var(--o-d); letter-spacing: -.4px; white-space: nowrap; }
+.sum-total small { font-size: 10px; font-weight: 700; color: var(--mut); white-space: nowrap; }
+
+.donehead { display: flex; align-items: center; gap: 6px; padding: 1px 2px 0; }
+.donehead b { font-size: 13px; font-weight: 900; white-space: nowrap; }
+.donehead .cnt2 { font-size: 10.5px; font-weight: 800; color: var(--mut); white-space: nowrap; }
+.donehead .clear {
+  margin-left: auto;
+  height: 28px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--sub);
+  font-size: 10.5px; font-weight: 900;
+  padding: 0 9px;
+  white-space: nowrap;
+}
+.drow {
+  display: flex; align-items: center; gap: 9px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 9px 10px;
+  min-width: 0;
+}
+.drow .thumb { width: 44px; height: 54px; border-radius: 10px; }
+.dmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dmain b { font-size: 13px; font-weight: 900; color: var(--ink); letter-spacing: -.2px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dmain span { font-size: 10.5px; font-weight: 700; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drow .amt { font-size: 15.5px; font-weight: 900; color: var(--g); letter-spacing: -.4px; white-space: nowrap; }
+.drow .amt small { font-size: 10.5px; font-weight: 800; color: #4E8C63; margin-left: 1px; }
+
+.emptybox {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  background: linear-gradient(180deg, #F1F9F4, #FFFFFF);
+  border: 1.5px dashed var(--g-line);
+  border-radius: 18px;
+  padding: 14px 12px;
+  text-align: center;
+  min-height: 96px;
+}
+.emptybox .ico { font-size: 28px; line-height: 1.15; }
+.emptybox b { font-size: 15px; font-weight: 900; color: var(--g); letter-spacing: -.3px; }
+.emptybox .sub { font-size: 11.5px; font-weight: 700; color: #4E8C63; line-height: 1.45; white-space: pre-line; }
+
+.emptynote {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--g-soft);
+  border: 1.5px solid var(--g-line);
+  border-radius: 14px;
+  padding: 8px 10px;
+  font-size: 11px; font-weight: 800; color: var(--g);
+  line-height: 1.35;
+}
+
+/* ── 하단 3탭 ─────────────────────────────────────────────── */
+.tabs {
+  position: sticky; bottom: 0; z-index: 30;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+  padding: 5px 10px calc(7px + env(safe-area-inset-bottom));
+  background: #fff;
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -8px 22px rgba(17, 24, 39, .06);
+}
+.tab {
+  position: relative;
+  border: 0; background: transparent;
+  border-radius: 14px;
+  padding: 6px 4px 5px;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  color: #858B84;
+  min-width: 0;
+}
+.tab .icw { position: relative; display: inline-block; }
+.tab .tic { font-size: 20px; line-height: 1.15; display: block; }
+.tab .tl { font-size: 12.5px; font-weight: 900; letter-spacing: -.2px; white-space: nowrap; }
+.tab .tth { font-size: 9.5px; font-weight: 600; color: #A9AEA7; white-space: nowrap; }
+.tab.on { background: var(--g-soft); color: var(--g); }
+.tab.on .tth { color: #5E8C72; }
+.tbadge {
+  position: absolute; top: -5px; right: -14px;
+  min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px;
+  background: var(--o); color: #fff;
+  font-size: 10px; font-weight: 900;
+  display: grid; place-items: center;
+  border: 2px solid #fff;
+  line-height: 1;
+}
+
+/* ── 모달 · 토스트 ────────────────────────────────────────── */
+.modal {
+  position: fixed; inset: 0; z-index: 80;
+  background: rgba(8, 20, 14, .84);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 18px;
+}
+.modal img { max-width: min(92vw, 430px); max-height: 74vh; border-radius: 16px; object-fit: contain; background: #fff; box-shadow: 0 20px 50px rgba(0, 0, 0, .5); }
+.modal .mcap { color: #fff; font-size: 13px; font-weight: 900; }
+.modal .mclose {
+  position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px;
+  width: 38px; height: 38px; border-radius: 50%; border: 0;
+  background: rgba(255, 255, 255, .18); color: #fff; font-size: 20px; font-weight: 900;
+}
+
+.toast {
+  position: fixed; left: 50%; bottom: 92px;
+  transform: translate(-50%, 14px);
+  z-index: 90;
+  max-width: calc(100vw - 36px);
+  background: rgba(12, 42, 27, .95);
+  color: #fff;
+  font-size: 12.5px; font-weight: 800;
+  padding: 9px 14px;
+  border-radius: 999px;
+  opacity: 0; pointer-events: none;
+  transition: opacity .18s, transform .18s;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .6);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 360px) {
+  .brand h1 { font-size: 15px; }
+  .lang button { padding: 5px 6px; font-size: 10.5px; }
+  .formrow > .mini.dt { flex-basis: 122px; }
+  .formrow > .mini.money { flex-basis: 100px; }
+  .thumb { width: 86px; height: 108px; }
+  .sbtn { width: 44px; font-size: 10px; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand" aria-label="🥕 드림 당근셀러">
+    <span class="logo" aria-hidden="true">🥕</span>
+    <h1 data-i18n="app_name">드림 당근셀러</h1>
+  </div>
+  <div class="lang" id="langSwitch" role="group" aria-label="언어" data-i18n-aria="lang_aria">
+    <button type="button" data-lang="ko" class="on">한국어</button>
+    <button type="button" data-lang="th">ไทย</button>
+    <button type="button" data-lang="en">EN</button>
+  </div>
+</header>
+
+<div class="cloudbar" id="cloudBar">
+  <span class="dot" aria-hidden="true"></span>
+  <span id="cloudText">☁️ 클라우드 연결 중…</span>
+  <span class="sep" aria-hidden="true">·</span>
+  <span class="muted" id="cloudWhen">—</span>
+  <span class="right" id="cloudDev"></span>
+</div>
+
+<div class="a2hs" id="a2hsBar">
+  <img src="./icon-180.png" alt="" />
+  <div class="a2hs-tx">
+    <b data-i18n="a2hs_title">아이폰 홈 화면에 추가</b>
+    <small data-i18n="a2hs_sub">공유 버튼 → 홈 화면에 추가 → 추가</small>
+  </div>
+  <button type="button" id="a2hsClose" data-i18n="a2hs_close">닫기</button>
+</div>
+
+<main class="wrap" id="main"></main>
+
+<nav class="tabs" id="tabs" aria-label="주요 탭" data-i18n-aria="tabs_aria"></nav>
+
+<div id="modalRoot"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<input type="file" id="fileCam" accept="image/*" capture="environment" class="visually-hidden" />
+<input type="file" id="fileAlb" accept="image/*" multiple class="visually-hidden" />
+<input type="file" id="ksFile" accept="image/*" multiple class="visually-hidden" />
+<input type="date" id="ksDatePick" class="visually-hidden" aria-label="date" />
+
+<script>
+(function () {
+  'use strict';
+
+  /* ══════════════════════ 0. 상수 · 상태 ══════════════════════ */
+  var FB_VER = '11.10.0';
+  var FB_CONF = {
+    apiKey: 'AIzaSyBCHp7YWGhFD3lV7tHjDM5MMXDvDSv_nP4',
+    authDomain: 'dream-karrot-shop.firebaseapp.com',
+    projectId: 'dream-karrot-shop',
+    storageBucket: 'dream-karrot-shop.firebasestorage.app',
+    messagingSenderId: '388518468471',
+    appId: '1:388518468471:web:f8d5f901ca38d6f3369f72'
+  };
+  /* 기존 매장용 앱과 100% 분리된 새 저장소 경로 */
+  var SHOP = 'dream-karrot-only';
+  var AI_URL = 'https://api.openai.com/v1/chat/completions';
+  var AI_MODEL = 'gpt-4o-mini';
+  var LS_LANG = 'dkonly_lang';
+  var LS_A2HS = 'dkonly_a2hs_off';
+
+  var state = {
+    lang: 'ko',
+    tab: 'capture',
+    ksSub: 'list',
+    work: [],
+    items: [],
+    dispatches: [],
+    done: [],
+    trash: [],
+    sales: { month: '', monthTotal: 0, total: 0, count: 0, updatedAt: 0 },
+    seq: 0,
+    photoCount: 0,
+    form: { open: true, photos: [], name: '', price: '', kno: '', kdate: '', no: '', ai: 'idle' },
+    modal: null,
+    busySplit: false,
+    busyMove: false,
+    moveProg: { i: 0, n: 0 }
+  };
+  var cloud = { state: 'connecting', lastAt: 0, devices: 1, fs: null, db: null, uid: '', firstSnap: {} };
+  var sharedAiKey = '';
+  var origMap = {};          /* 컷 id → { img, box } — AI 전송용 고해상도 원본(메모리) */
+  var toastTimer = null;
+
+  /* ══════════════════════ 1. i18n ══════════════════════ */
+  var I18N = {
+    ko: {
+      app_name: '드림 당근셀러', lang_aria: '언어',
+      cloud_synced: '☁️ 클라우드 동기화됨', cloud_connecting: '☁️ 클라우드 연결 중…', cloud_local: '📱 이 폰에만 저장 중',
+      cloud_now: '방금 전', cloud_min: '{n}분 전', cloud_devices: '기기 {n}대',
+      a2hs_title: '아이폰 홈 화면에 추가', a2hs_sub: '공유 버튼 → 홈 화면에 추가 → 추가', a2hs_close: '닫기',
+      tab_capture: '촬영·분할', tab_capture_sub: '사진 → 분할', tab_download: '상품 다운', tab_download_sub: '복사·다운',
+      tab_dispatch: '당근 출고', tab_dispatch_sub: '지시서·매출', tabs_aria: '주요 탭',
+      shoot_cam: '사진 촬영', shoot_cam_sub: '누르면 바로 카메라', shoot_alb: '앨범 선택', shoot_alb_sub: '여러 장 한 번에',
+      cap_hint_0: '사진을 찍거나 선택하면 AI가 자동으로 분할해요',
+      cap_hint: '📸 사진 {n}장 → {m}컷 자동 분할 · 컷을 탭하면 크게 볼 수 있어요',
+      cap_head: '분할된 사진', cap_sub: '사진 확인 → 숫자만 입력', cap_busy: '🤖 AI가 사진을 분할하는 중…',
+      cut_badge: '🔍 {n}번 컷', cut_view_aria: '{n}번 컷 크게 보기',
+      f_chest: '가단', f_len: '총장', f_size: '사이즈', f_no: '품번', save: '저장', saved: '저장됨',
+      move_btn: '📥 2번(상품 다운)으로 올리기 ({n}개)', move_busy: '🤖 AI가 상품이름·설명 쓰는 중… ({i}/{n})',
+      toast_photo_first: '사진을 먼저 찍거나 선택해 주세요', toast_photo_err: '이 사진은 열 수 없어요',
+      toast_split_done: '{n}컷으로 나눴어요', toast_split_fallback: '사진 그대로 1컷으로 담았어요',
+      toast_saved: '저장했어요', toast_moved: '2번 상품 다운에 {n}개 올렸어요', toast_move_none: '올릴 사진이 없어요',
+      dl_head: '상품 다운', dl_sub: '1번에서 올린 상품', dl_hint: 'AI가 쓴 이름·설명 확인 → 📋 복사해서 당근에 붙여넣기',
+      dl_all: '전체 선택', dl_size: '{n}장 · {s}', dl_dl_all: '전체 한 번에 다운', dl_kakao: '카톡 공유',
+      dl_copy: '복사', dl_download: '다운', dl_empty_t: '아직 올린 상품이 없어요', dl_empty_s: '1번 탭에서 사진을 분할해 올려 주세요',
+      dl_note: '{n}개 선택 · 폰 갤러리 저장 + 카톡 전송',
+      toast_copied: '제목·설명을 복사했어요', toast_dl_one: '{no} 이미지를 저장했어요', toast_dl_all: '{n}장 다운로드 시작',
+      toast_share_fallback: '공유를 지원하지 않아 다운로드로 대신해요', toast_select_none: '다운로드할 상품을 선택해 주세요',
+      fallback_name: '빈티지 의류', fallback_desc: '상태·실측은 사진을 확인해 주세요',
+      ks_head: '판매완료 등록', ks_sub: '사진만 올리면 끝', ks_collapsed_sub: '사진 2장 → 🤖 AI 자동',
+      ks_shot_item: '상품글', ks_shot_pick: '수거정보', ks_add: '추가',
+      ks_ai_idle_b: '🤖 AI 자동 입력', ks_ai_idle_s: '사진을 올리면 4칸을 읽어요',
+      ks_ai_reading_b: '🤖 AI가 4칸을 읽는 중…', ks_ai_reading_s: '잠시만요',
+      ks_ai_done_b: '🤖 AI가 4칸을 채웠어요', ks_ai_done_s: '번호·날짜는 눌러서 수정 · 📅 달력',
+      ks_ai_partial_b: '🤖 AI가 읽은 칸만 채웠어요', ks_ai_partial_s: '빈칸은 직접 입력해 주세요',
+      ks_ai_fail_b: 'AI가 못 읽었어요', ks_ai_fail_s: '직접 입력해 주세요',
+      ks_ai_nokey_b: '직접 입력해 주세요', ks_ai_nokey_s: '사진은 지시서 카드에 붙어요',
+      ks_kno: '수거번호', ks_kdate: '수거 날짜', ks_name: '상품 품명', ks_price: '판매 금액', won: '원', ai_badge: 'AI',
+      ph_kno: '당근 144동', ph_kdate: '12/17', ph_name: '상품 품명', ph_price: '40,000',
+      ks_cal_aria: '달력에서 날짜 선택', ks_submit: '📋 출고지시서 만들기', ks_submit_date: '📋 출고지시서 만들기 · {d}',
+      step_list: '📋 출고지시서', step_done: '✅ 출고 완료', step_list_sub: '지시서', step_done_sub: '매출 정산',
+      ks_day: '📅 수거일 {d}', ks_day_sum: '{n}건 · {total}원', ks_kno_label: '수거번호', ks_price_label: '판매 금액',
+      ks_prev: '↩️ 전단계', ks_complete: '✅ 출고 완료', ks_del: '삭제',
+      ks_empty_t: '출고지시서가 비어 있어요', ks_empty_s: '위에서 판매완료를 등록하고 출고지시서를 만들어 보세요',
+      sum_title: '✅ 완료 매출', sum_cnt: '{n}건', sum_reset: '🗑️ 매출 초기화', sum_total: '총 판매 금액', sum_month: '{m}월 누적',
+      done_head: '✅ 완료 내역', done_clear: '🧹 완료 내역 비우기', done_empty: '완료 내역이 없어요',
+      all_clear_t: '출고 완료!', all_clear_s: '지시서 · 대기 · 상품 다운 목록이 모두 비워졌어요\n여기엔 오늘 매출만 남습니다',
+      v_kno: '수거번호를 적어 주세요', v_kdate: '수거 날짜를 적어 주세요 (예: 12/17)', v_name: '상품 품명을 적어 주세요', v_price: '판매 금액을 적어 주세요',
+      toast_ks_created: '📋 출고지시서에 넣었어요', toast_ks_done: '✅ 출고 완료! 매출에 더했어요', toast_ks_prev: '등록 화면으로 되돌렸어요',
+      toast_ks_del: '삭제했어요', toast_ks_cleared: '완료 내역을 비웠어요', toast_ks_reset: '매출을 초기화했어요', toast_ks_maxphoto: '사진은 최대 2장까지예요',
+      wd_0: '일', wd_1: '월', wd_2: '화', wd_3: '수', wd_4: '목', wd_5: '금', wd_6: '토'
+    },
+    th: {
+      app_name: '드림 당근셀러', lang_aria: 'ภาษา',
+      cloud_synced: '☁️ ซิงก์คลาวด์แล้ว', cloud_connecting: '☁️ กำลังเชื่อมต่อคลาวด์…', cloud_local: '📱 บันทึกในเครื่องนี้เท่านั้น',
+      cloud_now: 'เมื่อกี้', cloud_min: '{n} นาทีที่แล้ว', cloud_devices: 'อุปกรณ์ {n} เครื่อง',
+      a2hs_title: 'เพิ่มไปที่หน้าจอโฮม iPhone', a2hs_sub: 'ปุ่มแชร์ → เพิ่มไปที่หน้าจอโฮม → เพิ่ม', a2hs_close: 'ปิด',
+      tab_capture: 'ถ่าย·แยกภาพ', tab_capture_sub: 'รูป → แยก', tab_download: 'ดาวน์โหลดสินค้า', tab_download_sub: 'คัดลอก·ดาวน์โหลด',
+      tab_dispatch: 'ส่งของ', tab_dispatch_sub: 'ใบสั่งส่ง·ยอดขาย', tabs_aria: 'แท็บหลัก',
+      shoot_cam: 'ถ่ายรูป', shoot_cam_sub: 'แตะแล้วเปิดกล้องทันที', shoot_alb: 'เลือกอัลบั้ม', shoot_alb_sub: 'หลายรูปพร้อมกัน',
+      cap_hint_0: 'ถ่ายหรือเลือกรูปแล้ว AI จะแยกภาพให้อัตโนมัติ',
+      cap_hint: '📸 {n} รูป → แยกอัตโนมัติ {m} ภาพ · แตะภาพเพื่อดูใหญ่',
+      cap_head: 'ภาพที่แยกแล้ว', cap_sub: 'ตรวจรูป → พิมพ์ตัวเลข', cap_busy: '🤖 AI กำลังแยกภาพ…',
+      cut_badge: '🔍 ภาพที่ {n}', cut_view_aria: 'ดูภาพที่ {n} แบบใหญ่',
+      f_chest: 'รอบอก', f_len: 'ความยาว', f_size: 'ไซซ์', f_no: 'รหัส', save: 'บันทึก', saved: 'บันทึกแล้ว',
+      move_btn: '📥 ส่งไปแท็บ 2 (ดาวน์โหลดสินค้า) ({n})', move_busy: '🤖 AI กำลังเขียนชื่อ·รายละเอียด… ({i}/{n})',
+      toast_photo_first: 'ถ่ายหรือเลือกรูปก่อน', toast_photo_err: 'เปิดรูปนี้ไม่ได้',
+      toast_split_done: 'แยกเป็น {n} ภาพแล้ว', toast_split_fallback: 'ใช้รูปเดิม 1 ภาพ',
+      toast_saved: 'บันทึกแล้ว', toast_moved: 'ส่งไปแท็บ 2 แล้ว {n} รายการ', toast_move_none: 'ไม่มีรูปที่จะส่ง',
+      dl_head: 'ดาวน์โหลดสินค้า', dl_sub: 'สินค้าจากแท็บ 1', dl_hint: 'ตรวจชื่อ·รายละเอียดจาก AI → 📋 คัดลอกไปวางในแครอท',
+      dl_all: 'เลือกทั้งหมด', dl_size: '{n} รูป · {s}', dl_dl_all: 'ดาวน์โหลดทั้งหมด', dl_kakao: 'แชร์ KakaoTalk',
+      dl_copy: 'คัดลอก', dl_download: 'ดาวน์โหลด', dl_empty_t: 'ยังไม่มีสินค้าที่ส่งมา', dl_empty_s: 'ไปที่แท็บ 1 เพื่อแยกรูปแล้วส่งมา',
+      dl_note: 'เลือก {n} · บันทึกคลังภาพ + ส่ง KakaoTalk',
+      toast_copied: 'คัดลอกชื่อ·รายละเอียดแล้ว', toast_dl_one: 'บันทึกรูป {no} แล้ว', toast_dl_all: 'เริ่มดาวน์โหลด {n} รูป',
+      toast_share_fallback: 'อุปกรณ์ไม่รองรับการแชร์ · ดาวน์โหลดให้แทน', toast_select_none: 'เลือกสินค้าที่จะดาวน์โหลดก่อน',
+      fallback_name: 'เสื้อผ้าวินเทจ', fallback_desc: 'สภาพ·ขนาดดูจากรูปได้เลย',
+      ks_head: 'ลงทะเบียนขายแล้ว', ks_sub: 'อัปรูปแค่ไม่กี่รูป', ks_collapsed_sub: '2 รูป → 🤖 AI อัตโนมัติ',
+      ks_shot_item: 'รูปสินค้า', ks_shot_pick: 'ข้อมูลรับของ', ks_add: 'เพิ่ม',
+      ks_ai_idle_b: '🤖 AI กรอกอัตโนมัติ', ks_ai_idle_s: 'อัปรูปแล้วจะอ่าน 4 ช่องให้',
+      ks_ai_reading_b: '🤖 AI กำลังอ่าน 4 ช่อง…', ks_ai_reading_s: 'รู่แป๊บ',
+      ks_ai_done_b: '🤖 AI กรอก 4 ช่องแล้ว', ks_ai_done_s: 'แก้เลข·วันที่ได้ · 📅 ปฏิทิน',
+      ks_ai_partial_b: '🤖 AI กรอกบางช่อง', ks_ai_partial_s: 'ช่องว่างพิมพ์เอง',
+      ks_ai_fail_b: 'AI อ่านไม่ได้', ks_ai_fail_s: 'กรอกเองได้เลย',
+      ks_ai_nokey_b: 'กรอกเอง', ks_ai_nokey_s: 'รูปจะติดไปกับใบสั่งส่ง',
+      ks_kno: 'รหัสรับของ', ks_kdate: 'วันที่รับของ', ks_name: 'ชื่อสินค้า', ks_price: 'ราคาขาย', won: 'วอน', ai_badge: 'AI',
+      ph_kno: '당근 144동', ph_kdate: '12/17', ph_name: 'ชื่อสินค้า', ph_price: '40,000',
+      ks_cal_aria: 'เลือกวันที่จากปฏิทิน', ks_submit: '📋 สร้างใบสั่งส่ง', ks_submit_date: '📋 สร้างใบสั่งส่ง · {d}',
+      step_list: '📋 ใบสั่งส่ง', step_done: '✅ ส่งแล้ว', step_list_sub: 'ใบสั่งส่ง', step_done_sub: 'ยอดขาย',
+      ks_day: '📅 วันรับของ {d}', ks_day_sum: '{n} รายการ · {total} วอน', ks_kno_label: 'รหัสรับของ', ks_price_label: 'ราคาขาย',
+      ks_prev: '↩️ ย้อนกลับ', ks_complete: '✅ ส่งแล้ว', ks_del: 'ลบ',
+      ks_empty_t: 'ใบสั่งส่งว่างอยู่', ks_empty_s: 'ลงทะเบียนขายแล้วกดสร้างใบสั่งส่งด้านบน',
+      sum_title: '✅ ยอดขายที่ส่งแล้ว', sum_cnt: '{n} รายการ', sum_reset: '🗑️ รีเซ็ตยอดขาย', sum_total: 'ยอดขายรวม', sum_month: 'สะสมเดือน {m}',
+      done_head: '✅ รายการที่ส่งแล้ว', done_clear: '🧹 ล้างรายการที่ส่งแล้ว', done_empty: 'ยังไม่มีรายการที่ส่งแล้ว',
+      all_clear_t: 'ส่งครบแล้ว!', all_clear_s: 'ใบสั่งส่ง · รายการรอ · ดาวน์โหลดสินค้า ถูกล้างหมดแล้ว\nเหลือแค่ยอดขายวันนี้',
+      v_kno: 'กรอกรหัสรับของ', v_kdate: 'กรอกวันที่รับของ (เช่น 12/17)', v_name: 'กรอกชื่อสินค้า', v_price: 'กรอกราคาขาย',
+      toast_ks_created: '📋 ใส่ในใบสั่งส่งแล้ว', toast_ks_done: '✅ ส่งแล้ว! เพิ่มเข้ายอดขายแล้ว', toast_ks_prev: 'ย้อนกลับไปหน้าลงทะเบียน',
+      toast_ks_del: 'ลบแล้ว', toast_ks_cleared: 'ล้างรายการที่ส่งแล้ว', toast_ks_reset: 'รีเซ็ตยอดขายแล้ว', toast_ks_maxphoto: 'ใส่ได้สูงสุด 2 รูป',
+      wd_0: 'อา.', wd_1: 'จ.', wd_2: 'อ.', wd_3: 'พ.', wd_4: 'พฤ.', wd_5: 'ศ.', wd_6: 'ส.'
+    },
+    en: {
+      app_name: '드림 당근셀러', lang_aria: 'Language',
+      cloud_synced: '☁️ Cloud synced', cloud_connecting: '☁️ Connecting to cloud…', cloud_local: '📱 Saved on this phone only',
+      cloud_now: 'just now', cloud_min: '{n} min ago', cloud_devices: '{n} devices',
+      a2hs_title: 'Add to iPhone Home Screen', a2hs_sub: 'Share button → Add to Home Screen → Add', a2hs_close: 'Close',
+      tab_capture: 'Shoot·Split', tab_capture_sub: 'Photo → Split', tab_download: 'Downloads', tab_download_sub: 'Copy·Download',
+      tab_dispatch: 'Karrot Ship', tab_dispatch_sub: 'Sheet·Sales', tabs_aria: 'Main tabs',
+      shoot_cam: 'Take photo', shoot_cam_sub: 'Opens camera', shoot_alb: 'Pick from album', shoot_alb_sub: 'Many at once',
+      cap_hint_0: 'Take or pick photos and AI splits them automatically',
+      cap_hint: '📸 {n} photos → {m} cuts auto-split · tap a cut to enlarge',
+      cap_head: 'Split photos', cap_sub: 'Check photo → numbers only', cap_busy: '🤖 AI is splitting photos…',
+      cut_badge: '🔍 Cut {n}', cut_view_aria: 'View cut {n} larger',
+      f_chest: 'Chest', f_len: 'Length', f_size: 'Size', f_no: 'Code', save: 'Save', saved: 'Saved',
+      move_btn: '📥 Send to Tab 2 (Downloads) ({n})', move_busy: '🤖 AI is writing name·description… ({i}/{n})',
+      toast_photo_first: 'Take or pick a photo first', toast_photo_err: 'Cannot open this photo',
+      toast_split_done: 'Split into {n} cuts', toast_split_fallback: 'Kept the photo as 1 cut',
+      toast_saved: 'Saved', toast_moved: '{n} sent to Tab 2 Downloads', toast_move_none: 'Nothing to send',
+      dl_head: 'Downloads', dl_sub: 'From Tab 1', dl_hint: 'Check AI name·description → 📋 Copy and paste to Karrot',
+      dl_all: 'Select all', dl_size: '{n} photos · {s}', dl_dl_all: 'Download all', dl_kakao: 'Share via KakaoTalk',
+      dl_copy: 'Copy', dl_download: 'Download', dl_empty_t: 'No products yet', dl_empty_s: 'Split photos in Tab 1 and send them here',
+      dl_note: '{n} selected · Save to gallery + send via KakaoTalk',
+      toast_copied: 'Copied title·description', toast_dl_one: 'Saved {no} image', toast_dl_all: 'Downloading {n} photos',
+      toast_share_fallback: 'Sharing not supported · downloaded instead', toast_select_none: 'Select products to download',
+      fallback_name: 'Vintage clothing', fallback_desc: 'See photos for condition·measurements',
+      ks_head: 'Register sold', ks_sub: 'Photos are enough', ks_collapsed_sub: '2 photos → 🤖 AI auto',
+      ks_shot_item: 'Listing', ks_shot_pick: 'Pickup info', ks_add: 'Add',
+      ks_ai_idle_b: '🤖 AI autofill', ks_ai_idle_s: 'Add photos to read 4 fields',
+      ks_ai_reading_b: '🤖 AI is reading 4 fields…', ks_ai_reading_s: 'One moment',
+      ks_ai_done_b: '🤖 AI filled all 4 fields', ks_ai_done_s: 'Edit number·date · 📅 calendar',
+      ks_ai_partial_b: '🤖 AI filled some fields', ks_ai_partial_s: 'Type the rest in',
+      ks_ai_fail_b: 'AI could not read it', ks_ai_fail_s: 'Type it in yourself',
+      ks_ai_nokey_b: 'Type it in yourself', ks_ai_nokey_s: 'Photos still attach to the sheet',
+      ks_kno: 'Pickup No.', ks_kdate: 'Pickup date', ks_name: 'Item name', ks_price: 'Sale price', won: 'KRW', ai_badge: 'AI',
+      ph_kno: 'Karrot 144-dong', ph_kdate: '12/17', ph_name: 'Item name', ph_price: '40,000',
+      ks_cal_aria: 'Pick a date from calendar', ks_submit: '📋 Create dispatch sheet', ks_submit_date: '📋 Create dispatch sheet · {d}',
+      step_list: '📋 Dispatch', step_done: '✅ Completed', step_list_sub: 'Sheet', step_done_sub: 'Sales',
+      ks_day: '📅 Pickup {d}', ks_day_sum: '{n} items · {total} KRW', ks_kno_label: 'Pickup No.', ks_price_label: 'Sale price',
+      ks_prev: '↩️ Back', ks_complete: '✅ Complete', ks_del: 'Delete',
+      ks_empty_t: 'No dispatch sheets', ks_empty_s: 'Register a sale above and create a dispatch sheet',
+      sum_title: '✅ Completed sales', sum_cnt: '{n} items', sum_reset: '🗑️ Reset sales', sum_total: 'Total sales', sum_month: '{m}-month total',
+      done_head: '✅ Completed list', done_clear: '🧹 Clear completed list', done_empty: 'No completed items',
+      all_clear_t: 'All shipped!', all_clear_s: 'Sheets · pending · downloads are all cleared\nOnly today’s sales remain here',
+      v_kno: 'Enter the pickup No.', v_kdate: 'Enter the pickup date (e.g. 12/17)', v_name: 'Enter the item name', v_price: 'Enter the sale price',
+      toast_ks_created: '📋 Added to dispatch sheet', toast_ks_done: '✅ Shipped! Added to sales', toast_ks_prev: 'Moved back to the form',
+      toast_ks_del: 'Deleted', toast_ks_cleared: 'Completed list cleared', toast_ks_reset: 'Sales reset', toast_ks_maxphoto: 'Up to 2 photos',
+      wd_0: 'Sun', wd_1: 'Mon', wd_2: 'Tue', wd_3: 'Wed', wd_4: 'Thu', wd_5: 'Fri', wd_6: 'Sat'
+    }
+  };
+
+  function T(key, vars) {
+    var d = I18N[state.lang] || I18N.ko;
+    var s = (d[key] !== undefined) ? d[key] : (I18N.ko[key] !== undefined ? I18N.ko[key] : key);
+    if (vars) s = s.replace(/\{(\w+)\}/g, function (m, g) { return (vars[g] !== undefined && vars[g] !== null) ? String(vars[g]) : m; });
+    return s;
+  }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function uid() { return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function pad2(n) { n = String(n); return n.length < 2 ? '0' + n : n; }
+  function fmtWon(v) { var n = Number(String(v === undefined || v === null ? '' : v).replace(/[^\d]/g, '')); return n ? n.toLocaleString('en-US') : ''; }
+  function ymNow() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
+  function defaultSales() { return { month: ymNow(), monthTotal: 0, total: 0, count: 0, updatedAt: 0 }; }
+
+  /* ══════════════════════ 2. 날짜 도우미 ══════════════════════ */
+  function normDate(s) {
+    s = String(s || '').trim();
+    if (!s) return '';
+    var m = s.match(/(\d{4})\s*[-.\/]\s*(\d{1,2})\s*[-.\/]\s*(\d{1,2})/);
+    if (m) return pad2(m[2]) + '/' + pad2(m[3]);
+    m = s.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+    if (m) return pad2(m[1]) + '/' + pad2(m[2]);
+    m = s.match(/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})/);
+    if (m) return pad2(m[1]) + '/' + pad2(m[2]);
+    return s;
+  }
+  function kdateLabel(k) {
+    k = normDate(k);
+    var m = String(k).match(/^(\d{1,2})\/(\d{1,2})$/);
+    if (!m) return k || '—';
+    var d = new Date(new Date().getFullYear(), Number(m[1]) - 1, Number(m[2]));
+    if (isNaN(d.getTime())) return pad2(m[1]) + '/' + pad2(m[2]);
+    return pad2(m[1]) + '/' + pad2(m[2]) + ' (' + T('wd_' + d.getDay()) + ')';
+  }
+  function dateSortKey(k) {
+    var m = normDate(k).match(/^(\d{1,2})\/(\d{1,2})$/);
+    return m ? (Number(m[1]) * 100 + Number(m[2])) : 9999;
+  }
+  function dateToISO(k) {
+    var m = normDate(k).match(/^(\d{1,2})\/(\d{1,2})$/);
+    if (!m) return '';
+    return new Date().getFullYear() + '-' + pad2(m[1]) + '-' + pad2(m[2]);
+  }
+
+  /* ══════════════════════ 3. 저장 (IndexedDB + localStorage) ══════════════════════ */
+  var idb = null;
+  function idbOpen() {
+    return new Promise(function (res) {
+      try {
+        if (!window.indexedDB) return res(null);
+        var rq = indexedDB.open('dkonly_v1', 1);
+        rq.onupgradeneeded = function () { try { rq.result.createObjectStore('kv'); } catch (e) {} };
+        rq.onsuccess = function () { idb = rq.result; res(idb); };
+        rq.onerror = function () { res(null); };
+        rq.onblocked = function () { res(null); };
+      } catch (e) { res(null); }
+    });
+  }
+  function lsGet(key) {
+    try { var v = localStorage.getItem('dkonly_' + key); return v ? JSON.parse(v) : undefined; } catch (e) { return undefined; }
+  }
+  function loadState(key) {
+    return new Promise(function (res) {
+      if (!idb) return res(lsGet(key));
+      try {
+        var tx = idb.transaction('kv', 'readonly');
+        var rq = tx.objectStore('kv').get(key);
+        rq.onsuccess = function () { if (rq.result !== undefined) res(rq.result); else res(lsGet(key)); };
+        rq.onerror = function () { res(lsGet(key)); };
+      } catch (e) { res(lsGet(key)); }
+    });
+  }
+  function persist(key) {
+    var val;
+    if (key === 'sales') val = state.sales;
+    else if (key === 'seq') val = state.seq;
+    else if (key === 'photoCount') val = state.photoCount;
+    else if (key === 'work') val = state.work.map(function (c) { var o = Object.assign({}, c); delete o._pending; return o; });
+    else if (key === 'items' || key === 'dispatches' || key === 'done' || key === 'trash') val = state[key];
+    else return;
+    if (idb) {
+      try { var tx = idb.transaction('kv', 'readwrite'); tx.objectStore('kv').put(val, key); } catch (e) {}
+    }
+    try { localStorage.setItem('dkonly_' + key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  /* ══════════════════════ 4. 이미지 도우미 ══════════════════════ */
+  function loadImg(src) {
+    return new Promise(function (res, rej) {
+      var im = new Image();
+      im.onload = function () { res(im); };
+      im.onerror = function () { rej(new Error('img')); };
+      im.src = src;
+    });
+  }
+  function fileToDataURL(file) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () { res(fr.result); };
+      fr.onerror = function () { rej(new Error('file')); };
+      fr.readAsDataURL(file);
+    });
+  }
+  function canvasJpeg(cv, q) { try { return cv.toDataURL('image/jpeg', q || 0.82); } catch (e) { return ''; } }
+  function resizeImage(img, maxSide, q) {
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    var s = Math.min(1, maxSide / Math.max(w, h));
+    var W = Math.max(1, Math.round(w * s)), H = Math.max(1, Math.round(h * s));
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var cx = cv.getContext('2d');
+    cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+    cx.drawImage(img, 0, 0, W, H);
+    return canvasJpeg(cv, q || 0.82);
+  }
+  /* box = [x0,y0,x1,y1] 정규화 좌표 → 3:4 비율 컷 (가운데 기준 cover) */
+  function cropBox(img, box, W, H, q) {
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    var x0 = Math.max(0, Math.min(1, box[0])), y0 = Math.max(0, Math.min(1, box[1]));
+    var x1 = Math.max(0, Math.min(1, box[2])), y1 = Math.max(0, Math.min(1, box[3]));
+    if (x1 - x0 < 0.03) { x0 = 0; x1 = 1; }
+    if (y1 - y0 < 0.03) { y0 = 0; y1 = 1; }
+    var sx = x0 * w, sy = y0 * h, sw = (x1 - x0) * w, sh = (y1 - y0) * h;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var cx = cv.getContext('2d');
+    cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+    cx.fillStyle = '#F5F2EC'; cx.fillRect(0, 0, W, H);
+    var s = Math.max(W / sw, H / sh);
+    var dw = sw * s, dh = sh * s;
+    cx.drawImage(img, sx, sy, sw, sh, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    return canvasJpeg(cv, q || 0.82);
+  }
+  function shrinkDataURL(src, maxSide, q) {
+    return loadImg(src).then(function (img) { return resizeImage(img, maxSide, q); }).catch(function () { return src; });
+  }
+  /* AI에 보낼 컷 사진 — 원본이 메모리에 있으면 원본에서 같은 부분을 1024px로 다시 그린다 */
+  function aiSrcOf(cut) {
+    var o = origMap[cut.id];
+    if (o && o.img) return Promise.resolve(cropBox(o.img, o.box, 768, 1024, 0.8));
+    return shrinkDataURL(cut.src, 1024, 0.82);
+  }
+
+  /* ══════════════════════ 5. OpenAI 호출 ══════════════════════ */
+  var SPLIT_SYS = '너는 옷 사진 분할 도우미다. 사진에서 옷(상품)마다 온전히 들어가도록 정규화 좌표 상자를 찾는다.\n' +
+    '- 사진 한 장에 옷이 여러 벌이면 각각의 옷을 하나의 상자로 잡는다. 상자끼리 겹치지 않게 한다.\n' +
+    '- 옷이 한 벌이거나 확실하지 않으면 [[0,0,1,1]] 하나만 반환한다.\n' +
+    'JSON으로만 답한다: {"boxes":[[x0,y0,x1,y1], ...]} (값은 0~1)';
+  var SPLIT_ASK = '이 사진을 옷 한 벌씩 컷으로 분할해 줘. boxes를 JSON으로만.';
+
+  var INFO_SYS = '너는 한국 빈티지 의류 매장의 당근마켓 상품 등록 도우미다. 옷 사진을 보고 상품이름과 상세설명을 쓴다.\n' +
+    '- 목라벨·케어라벨·택·로고에 적힌 글자를 읽어 브랜드명과 표기 사이즈를 확인한다. 사진에서 확인되지 않으면 지어내지 않는다.\n' +
+    '- name: 브랜드 + 상품 종류 + 색·핏 + 사이즈(확인한 경우), 한국어 25자 안팎. 예: "폴로 랄프로렌 옥스포드 셔츠 블루 L"\n' +
+    '- desc: 1~2줄. 카테고리·색·소재·핏·특징. 이모지·해시태그 금지. 가격·시세는 절대 쓰지 않는다.\n' +
+    '- 실측 수치는 지어내지 않는다(아래에 준 실측만 쓴다).\n' +
+    'JSON으로만 답한다: {"name":"...","desc":"..."}';
+  var INFO_ASK = '이 옷 사진으로 상품이름과 상세설명을 만들어 줘. 가격은 쓰지 마. 사진에 라벨·택·로고가 보이면 브랜드명과 표기 사이즈를 읽어서 이름에 넣어 줘.';
+
+  var EXTRACT_SYS = '너는 당근마켓 판매완료 화면 캡처와 수거 정보 캡처에서 정보를 읽는 도우미다. 사진들에서 다음 4가지를 찾아 JSON으로만 답한다.\n' +
+    '- kno: 수거번호. 예: "당근 144동", "당근 152동"\n' +
+    '- kdate: 수거 날짜. "MM/DD" 형식 예: "12/17" (예: "12월 17일", "12/17 (목)" → "12/17")\n' +
+    '- name: 상품 품명. 예: "K2 퍼 후드 패딩 베이지 95"\n' +
+    '- price: 판매 금액 숫자만 (원). 예: 40000\n' +
+    '사진에서 찾을 수 없는 값은 "" 또는 0으로 둔다. 지어내지 않는다.\n' +
+    'JSON: {"kno":"...","kdate":"...","name":"...","price":0}';
+  var EXTRACT_ASK = '이 캡처 사진들에서 수거번호, 수거 날짜, 상품 품명, 판매 금액을 읽어서 JSON으로만 답해 줘.';
+
+  function aiKey() { return String(sharedAiKey || '').trim(); }
+
+  function aiChat(sys, ask, imgs, maxTokens, temp) {
+    var key = aiKey();
+    if (!key) return Promise.reject(new Error('nokey'));
+    var content = [{ type: 'text', text: ask }];
+    (imgs || []).forEach(function (im) {
+      content.push({ type: 'image_url', image_url: { url: im.url, detail: im.detail || 'high' } });
+    });
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 60000) : null;
+    return fetch(AI_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({
+        model: AI_MODEL,
+        response_format: { type: 'json_object' },
+        temperature: temp === undefined ? 0.4 : temp,
+        max_tokens: maxTokens || 450,
+        messages: [{ role: 'system', content: sys }, { role: 'user', content: content }]
+      }),
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (res) {
+      if (timer) clearTimeout(timer);
+      if (!res.ok) { var e = new Error('http-' + res.status); e.status = res.status; throw e; }
+      return res.json();
+    }).then(function (data) {
+      var raw = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      var out = null;
+      try { out = raw ? JSON.parse(raw) : null; } catch (e) { out = null; }
+      if (!out) throw new Error('empty');
+      return out;
+    }).catch(function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function normBoxes(boxes) {
+    var out = [];
+    if (!Array.isArray(boxes)) return [[0, 0, 1, 1]];
+    boxes.forEach(function (b) {
+      if (!Array.isArray(b) || b.length < 4) return;
+      var x0 = Number(b[0]), y0 = Number(b[1]), x1 = Number(b[2]), y1 = Number(b[3]);
+      if (!isFinite(x0) || !isFinite(y0) || !isFinite(x1) || !isFinite(y1)) return;
+      x0 = Math.max(0, Math.min(1, Math.min(x0, x1))); x1 = Math.max(0, Math.min(1, Math.max(x0, x1)));
+      y0 = Math.max(0, Math.min(1, Math.min(y0, y1))); y1 = Math.max(0, Math.min(1, Math.max(y0, y1)));
+      var w = x1 - x0, h = y1 - y0;
+      if (w < 0.1 || h < 0.1 || w * h < 0.03) return;
+      out.push([x0, y0, x1, y1]);
+    });
+    if (!out.length) return [[0, 0, 1, 1]];
+    return out.slice(0, 8);
+  }
+
+  /* ══════════════════════ 6. 알림 · 화면 공통 ══════════════════════ */
+  function toast(msg) {
+    var el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+  function applyI18n() {
+    document.documentElement.lang = state.lang;
+    var i, els;
+    els = document.querySelectorAll('[data-i18n]');
+    for (i = 0; i < els.length; i++) els[i].textContent = T(els[i].getAttribute('data-i18n'));
+    els = document.querySelectorAll('[data-i18n-aria]');
+    for (i = 0; i < els.length; i++) els[i].setAttribute('aria-label', T(els[i].getAttribute('data-i18n-aria')));
+    els = document.querySelectorAll('[data-i18n-ph]');
+    for (i = 0; i < els.length; i++) els[i].setAttribute('placeholder', T(els[i].getAttribute('data-i18n-ph')));
+    var lb = $('langSwitch').querySelectorAll('button');
+    for (i = 0; i < lb.length; i++) lb[i].classList.toggle('on', lb[i].getAttribute('data-lang') === state.lang);
+  }
+  function renderBanner() {
+    var el = $('a2hsBar');
+    if (!el) return;
+    var standalone = false;
+    try { standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches; } catch (e) {}
+    var off = false;
+    try { off = localStorage.getItem(LS_A2HS) === '1'; } catch (e) {}
+    el.hidden = !!(off || standalone);
+  }
+  function paintCloud() {
+    var bar = $('cloudBar'), tx = $('cloudText'), wh = $('cloudWhen'), dv = $('cloudDev');
+    if (!bar) return;
+    bar.classList.toggle('off', cloud.state !== 'live');
+    if (cloud.state === 'live') {
+      tx.textContent = T('cloud_synced');
+      var mins = cloud.lastAt ? Math.floor((Date.now() - cloud.lastAt) / 60000) : 0;
+      wh.textContent = mins < 1 ? T('cloud_now') : T('cloud_min', { n: mins });
+      dv.textContent = T('cloud_devices', { n: cloud.devices || 1 });
+    } else if (cloud.state === 'connecting') {
+      tx.textContent = T('cloud_connecting'); wh.textContent = '—'; dv.textContent = '';
+    } else {
+      tx.textContent = T('cloud_local'); wh.textContent = ''; dv.textContent = '';
+    }
+  }
+
+  function renderTabs() {
+    var box = $('tabs');
+    if (!box) return;
+    var defs = [
+      { id: 'capture', ic: '📸', label: T('tab_capture'), sub: T('tab_capture_sub'), n: 0 },
+      { id: 'download', ic: '📥', label: T('tab_download'), sub: T('tab_download_sub'), n: state.items.length },
+      { id: 'dispatch', ic: '🚚', label: T('tab_dispatch'), sub: T('tab_dispatch_sub'), n: state.dispatches.length }
+    ];
+    box.innerHTML = defs.map(function (d) {
+      var badge = (d.id !== 'capture' && d.n > 0) ? '<span class="tbadge">' + d.n + '</span>' : '';
+      return '<button type="button" class="tab' + (state.tab === d.id ? ' on' : '') + '" data-tab="' + d.id + '"' +
+        (state.tab === d.id ? ' aria-current="page"' : '') + '>' +
+        '<span class="icw"><span class="tic" aria-hidden="true">' + d.ic + '</span>' + badge + '</span>' +
+        '<span class="tl">' + esc(d.label) + '</span><span class="tth">' + esc(d.sub) + '</span></button>';
+    }).join('');
+  }
+
+  function render() {
+    applyI18n();
+    paintCloud();
+    renderBanner();
+    renderTabs();
+    if (state.tab === 'capture') renderCapture();
+    else if (state.tab === 'download') renderDownload();
+    else renderDispatch();
+    renderModal();
+  }
+
+  function renderModal() {
+    var root = $('modalRoot');
+    if (!root) return;
+    if (!state.modal) { root.innerHTML = ''; return; }
+    var cut = findWork(state.modal);
+    if (!cut) { state.modal = null; root.innerHTML = ''; return; }
+    var idx = state.work.indexOf(cut) + 1;
+    root.innerHTML = '<div class="modal" data-act="mclose-bg" role="dialog" aria-modal="true">' +
+      '<button type="button" class="mclose" data-act="mclose" aria-label="' + esc(T('a2hs_close')) + '">×</button>' +
+      '<img src="' + esc(cut.src) + '" alt="" />' +
+      '<div class="mcap">' + esc(T('cut_badge', { n: idx })) + '</div></div>';
+  }
+
+  /* ══════════════════════ 7. 1번 탭 · 촬영·분할 ══════════════════════ */
+  function findWork(id) { for (var i = 0; i < state.work.length; i++) if (state.work[i].id === id) return state.work[i]; return null; }
+  function findItem(id) { for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return state.items[i]; return null; }
+  function findDispatch(id) { for (var i = 0; i < state.dispatches.length; i++) if (state.dispatches[i].id === id) return state.dispatches[i]; return null; }
+
+  function nextNo() {
+    var mx = Number(state.seq) || 0;
+    function scan(arr) {
+      (arr || []).forEach(function (r) {
+        var m = String(r.no || '').match(/^A(\d+)$/i);
+        if (m) mx = Math.max(mx, Number(m[1]));
+      });
+    }
+    scan(state.work); scan(state.items); scan(state.dispatches); scan(state.done);
+    return 'A' + pad3(mx + 1);
+  }
+  function pad3(n) { n = String(n); return n.length < 3 ? ('000' + n).slice(-3) : n; }
+  function takeNo() {
+    var no = nextNo();
+    var m = no.match(/^A(\d+)$/);
+    state.seq = m ? Number(m[1]) : (state.seq || 0) + 1;
+    persist('seq');
+    return no;
+  }
+  function newCut(src) {
+    var now = Date.now();
+    return { id: uid(), no: takeNo(), src: src, chest: '', len: '', size: '', savedAt: 0, createdAt: now, updatedAt: now };
+  }
+
+  function renderCapture() {
+    var main = $('main');
+    var n = state.work.length;
+    var html = '';
+    html += '<section class="capture" aria-label="' + esc(T('shoot_cam')) + '">' +
+      '<button type="button" class="shoot cam" data-act="pick-cam"><span class="sic" aria-hidden="true">📸</span>' +
+      '<span class="stx"><b>' + esc(T('shoot_cam')) + '</b><small>' + esc(T('shoot_cam_sub')) + '</small></span></button>' +
+      '<button type="button" class="shoot alb" data-act="pick-alb"><span class="sic" aria-hidden="true">🖼️</span>' +
+      '<span class="stx"><b>' + esc(T('shoot_alb')) + '</b><small>' + esc(T('shoot_alb_sub')) + '</small></span></button>' +
+      '</section>';
+
+    if (state.busySplit) {
+      html += '<p class="hintline"><b>' + esc(T('cap_busy')) + '</b></p>';
+    } else if (n) {
+      html += '<p class="hintline">' + esc(T('cap_hint', { n: state.photoCount || 1, m: n })) + '</p>';
+    } else {
+      html += '<p class="hintline">' + esc(T('cap_hint_0')) + '</p>';
+    }
+
+    if (n) {
+      html += '<div class="sec-head"><h2>' + esc(T('cap_head')) + ' <em>' + n + '</em></h2>' +
+        '<span class="sec-sub">' + esc(T('cap_sub')) + '</span></div>';
+      html += state.work.map(function (c, i) {
+        var s1 = c.savedAt ? ' on' : '';
+        var saveLb = c.savedAt ? '✓' : esc(T('save'));
+        return '<article class="item" data-id="' + esc(c.id) + '">' +
+          '<button type="button" class="cutbtn" data-act="zoom" data-id="' + esc(c.id) + '" aria-label="' + esc(T('cut_view_aria', { n: i + 1 })) + '">' +
+          '<span class="thumb"><img src="' + esc(c.src) + '" alt="" /><span class="cut">' + esc(T('cut_badge', { n: i + 1 })) + '</span></span></button>' +
+          '<div class="item-info">' +
+            '<div class="srow">' +
+              '<label class="fld3"><i>' + esc(T('f_chest')) + '</i>' +
+                '<input type="text" inputmode="numeric" data-f="chest" value="' + esc(c.chest) + '" aria-label="' + esc(T('f_chest')) + ' cm" />' +
+                '<em>cm</em></label>' +
+              '<label class="fld3"><i>' + esc(T('f_len')) + '</i>' +
+                '<input type="text" inputmode="numeric" data-f="len" value="' + esc(c.len) + '" aria-label="' + esc(T('f_len')) + ' cm" />' +
+                '<em>cm</em></label>' +
+              '<button type="button" class="sbtn' + s1 + '" data-act="save1">' + saveLb + '</button>' +
+            '</div>' +
+            '<div class="srow">' +
+              '<label class="fld3 sz"><i>' + esc(T('f_size')) + '</i>' +
+                '<input type="text" data-f="size" value="' + esc(c.size) + '" aria-label="' + esc(T('f_size')) + '" /></label>' +
+              '<label class="fld3 no"><i>' + esc(T('f_no')) + '</i>' +
+                '<input type="text" data-f="no" value="' + esc(c.no) + '" aria-label="' + esc(T('f_no')) + '" /></label>' +
+              '<button type="button" class="sbtn' + s1 + '" data-act="save2">' + saveLb + '</button>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+    }
+
+    html += '<div class="actions-dock">';
+    if (state.work.length) {
+      html += '<button type="button" class="act save full" id="btnMove" data-act="move"' + (state.busyMove || state.busySplit ? ' disabled' : '') + '>' +
+        '<span aria-hidden="true">📥</span>' +
+        esc(state.busyMove ? T('move_busy', { i: state.moveProg.i, n: state.moveProg.n }) : T('move_btn', { n: state.work.length })) +
+        '</button>';
+    }
+    html += '</div>';
+    main.innerHTML = html;
+  }
+
+  function setCapBusy(on) {
+    state.busySplit = !!on;
+    if (state.tab === 'capture') renderCapture();
+  }
+
+  async function handleFiles(fileList) {
+    var files = Array.prototype.slice.call(fileList || []).filter(function (f) {
+      return f && (/^image\//.test(f.type || '') || /\.(jpe?g|png|webp)$/i.test(f.name || ''));
+    });
+    if (!files.length) { toast(T('toast_photo_first')); return; }
+    if (state.busySplit || state.busyMove) return;
+    setCapBusy(true);
+    var added = 0, failed = 0, fellBack = 0;
+    for (var fi = 0; fi < files.length; fi++) {
+      try {
+        var durl = await fileToDataURL(files[fi]);
+        var img = await loadImg(durl);
+        var boxes = [[0, 0, 1, 1]];
+        if (aiKey()) {
+          try {
+            var aiUrl = resizeImage(img, 1024, 0.8);
+            var out = await aiChat(SPLIT_SYS, SPLIT_ASK, [{ url: aiUrl, detail: 'auto' }], 250, 0.1);
+            boxes = normBoxes(out && out.boxes);
+          } catch (e1) { fellBack++; boxes = [[0, 0, 1, 1]]; }
+        } else { fellBack++; }
+        var now = Date.now();
+        for (var bi = 0; bi < boxes.length; bi++) {
+          var bx = boxes[bi];
+          var cutSrc = cropBox(img, bx, 720, 900, 0.82);
+          if (!cutSrc) continue;
+          var rec = newCut(cutSrc);
+          origMap[rec.id] = { img: img, box: bx };
+          state.work.push(rec);
+          added++;
+        }
+        state.photoCount = (state.photoCount || 0) + 1;
+        persist('work'); persist('photoCount');
+        if (state.tab === 'capture') renderCapture();
+      } catch (e) { failed++; }
+    }
+    setCapBusy(false);
+    if (added) toast(fellBack ? T('toast_split_fallback') : T('toast_split_done', { n: added }));
+    else if (failed) toast(T('toast_photo_err'));
+    render();
+  }
+
+  function readCardInputs(cut) {
+    var card = document.querySelector('.item[data-id="' + cut.id + '"]');
+    if (!card) return;
+    var inputs = card.querySelectorAll('input[data-f]');
+    for (var i = 0; i < inputs.length; i++) {
+      var f = inputs[i].getAttribute('data-f');
+      var v = inputs[i].value.trim();
+      if (f === 'chest' || f === 'len') v = v.replace(/[^\d.]/g, '');
+      if (f === 'size') v = v.toUpperCase();
+      if (f === 'no') v = v.toUpperCase();
+      cut[f] = v;
+    }
+  }
+  function saveCut(cut, part) {
+    readCardInputs(cut);
+    if (part === 2) {
+      if (!cut.no) cut.no = takeNo();
+      cut.size = String(cut.size || '').toUpperCase();
+    }
+    cut.savedAt = Date.now();
+    cut.updatedAt = Date.now();
+    persist('work');
+    toast(T('toast_saved'));
+    renderCapture();
+  }
+
+  function specsLine(cut) {
+    var parts = [];
+    if (cut.chest) parts.push(T('f_chest') + ' ' + cut.chest + 'cm');
+    if (cut.len) parts.push(T('f_len') + ' ' + cut.len + 'cm');
+    if (cut.size) parts.push(T('f_size') + ' ' + cut.size);
+    if (!parts.length) return '';
+    return parts.join(' · ');
+  }
+
+  async function aiProductInfo(cut) {
+    var spec = specsLine(cut);
+    var fallback = function () {
+      var nm = T('fallback_name') + (cut.size ? ' ' + cut.size : '');
+      return { name: nm, desc: spec || T('fallback_desc') };
+    };
+    if (!aiKey()) return fallback();
+    try {
+      var url = await aiSrcOf(cut);
+      var ask = INFO_ASK + (spec ? ('\n실측(상세설명 마지막 줄에 그대로 넣어 줘): ' + spec) : '');
+      var out = await aiChat(INFO_SYS, ask, [{ url: url, detail: 'high' }], 400, 0.5);
+      var name = String((out && out.name) || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      var desc = String((out && out.desc) || '').replace(/\r/g, '').trim().slice(0, 240);
+      /* 가격 문구는 넣지 않는다 */
+      desc = desc.replace(/[0-9,]+원/g, '').replace(/가격[^\n]*/g, '').replace(/\s+$/g, '');
+      if (!name) name = fallback().name;
+      if (spec) {
+        var hasAll = desc.indexOf(cut.chest || '@@') >= 0 && desc.indexOf(cut.len || '@@') >= 0;
+        if (!hasAll || desc.indexOf(spec) < 0) desc = (desc ? desc + '\n' : '') + spec;
+      }
+      if (!desc) desc = T('fallback_desc');
+      return { name: name, desc: desc };
+    } catch (e) {
+      return fallback();
+    }
+  }
+
+  async function moveToDownload() {
+    if (state.busyMove || state.busySplit) return;
+    if (!state.work.length) { toast(T('toast_move_none')); return; }
+    state.busyMove = true;
+    state.moveProg = { i: 0, n: state.work.length };
+    if (state.tab === 'capture') renderCapture();
+    var list = state.work.slice();
+    for (var i = 0; i < list.length; i++) {
+      state.moveProg = { i: i + 1, n: list.length };
+      if (state.tab === 'capture') renderCapture();
+      var cut = list[i];
+      var info = await aiProductInfo(cut);
+      var now = Date.now();
+      var item = {
+        id: uid(), no: cut.no || takeNo(), src: cut.src,
+        chest: cut.chest || '', len: cut.len || '', size: cut.size || '',
+        name: info.name, desc: info.desc, sel: true, createdAt: now, updatedAt: now, _pending: true
+      };
+      state.items.push(item);
+      persist('items');
+      touchPush('items', item);
+    }
+    /* 1번 작업판 비움 */
+    state.work = [];
+    state.photoCount = 0;
+    origMap = {};
+    persist('work'); persist('photoCount');
+    state.busyMove = false;
+    state.tab = 'download';
+    try { localStorage.setItem('dkonly_tab', 'download'); } catch (e) {}
+    render();
+    toast(T('toast_moved', { n: list.length }));
+  }
+
+  /* ══════════════════════ 8. 2번 탭 · 상품 다운 ══════════════════════ */
+  function specText(it) {
+    return [T('f_chest') + ' ' + (it.chest || '-'), T('f_len') + ' ' + (it.len || '-'), T('f_size') + ' ' + (it.size || '-')].join(' · ');
+  }
+  function renderDownload() {
+    var main = $('main');
+    var items = state.items;
+    var html = '<div class="sec-head"><h2>📥 ' + esc(T('dl_head')) + ' <em>' + items.length + '</em></h2>' +
+      '<span class="sec-sub">' + esc(T('dl_sub')) + '</span></div>' +
+      '<p class="hintline">' + esc(T('dl_hint')) + '</p>';
+
+    if (!items.length) {
+      html += '<div class="emptybox"><span class="ico" aria-hidden="true">📥</span>' +
+        '<b>' + esc(T('dl_empty_t')) + '</b><span class="sub">' + esc(T('dl_empty_s')) + '</span></div>';
+      main.innerHTML = html;
+      return;
+    }
+    var sel = items.filter(function (it) { return it.sel !== false; });
+    var bytes = 0;
+    items.forEach(function (it) { bytes += String(it.src || '').length; });
+    var sizeTxt = bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(bytes / 1024)) + 'KB';
+
+    html += '<div class="selbar">' +
+      '<button type="button" class="all" data-act="dl-all"><i aria-hidden="true">' + (sel.length === items.length ? '✓' : (sel.length ? '−' : '')) + '</i>' +
+      esc(T('dl_all')) + ' <b>' + items.length + '</b></button>' +
+      '<span class="sz2">' + esc(T('dl_size', { n: items.length, s: sizeTxt })) + '</span></div>';
+
+    html += '<div class="act-row">' +
+      '<button type="button" class="act tb save" data-act="dl-dlall"><span aria-hidden="true">📥</span>' + esc(T('dl_dl_all')) + '</button>' +
+      '<button type="button" class="act tb kakao" data-act="dl-share"><span aria-hidden="true">💬</span>' + esc(T('dl_kakao')) + '</button></div>';
+
+    html += items.map(function (it) {
+      var on = it.sel !== false;
+      return '<article class="dlcard' + (on ? ' pick' : '') + '" data-id="' + esc(it.id) + '">' +
+        '<div class="dl-top">' +
+          '<div class="thumb"><img src="' + esc(it.src) + '" alt="" />' +
+            '<button type="button" class="ck' + (on ? '' : ' off') + '" data-act="dl-sel" aria-label="' + esc(T('dl_all')) + '">' + (on ? '✓' : '') + '</button>' +
+          '</div>' +
+          '<div class="dinfo">' +
+            '<div class="dl1"><span class="no2">' + esc(it.no) + '</span><span class="spec">' + esc(specText(it)) + '</span></div>' +
+            '<h3 class="nm">' + esc(it.name) + '</h3>' +
+            '<p class="desc">' + esc(it.desc) + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="dbtns">' +
+          '<button type="button" class="dbtn cp" data-act="dl-copy"><span aria-hidden="true">📋</span>' + esc(T('dl_copy')) + '</button>' +
+          '<button type="button" class="dbtn dn" data-act="dl-dl"><span aria-hidden="true">📥</span>' + esc(T('dl_download')) + '</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+
+    html += '<div class="actions-dock">' +
+      '<p class="note">' + esc(T('dl_note', { n: sel.length })) + '</p>' +
+      '<div class="act-row">' +
+        '<button type="button" class="act save" data-act="dl-dlall"><span aria-hidden="true">📥</span>' + esc(T('dl_dl_all')) + '</button>' +
+        '<button type="button" class="act kakao" data-act="dl-share"><span aria-hidden="true">💬</span>' + esc(T('dl_kakao')) + '</button>' +
+      '</div></div>';
+    main.innerHTML = html;
+  }
+
+  function copyText(txt) {
+    return new Promise(function (res) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () { res(true); }, function () { res(fallbackCopy(txt)); });
+          return;
+        }
+      } catch (e) {}
+      res(fallbackCopy(txt));
+    });
+  }
+  function fallbackCopy(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      var ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
+  function itemCopyText(it) { return String(it.name || '') + '\n' + String(it.desc || ''); }
+
+  function dataURLtoBlob(src) {
+    return fetch(src).then(function (r) { return r.blob(); });
+  }
+  function downloadDataURL(src, filename) {
+    return dataURLtoBlob(src).then(function (blob) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = filename || 'image.jpg';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    }).catch(function () {});
+  }
+  function downloadItem(it) { return downloadDataURL(it.src, (it.no || 'item') + '.jpg'); }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  async function downloadMany(list, silent) {
+    if (!list.length) { if (!silent) toast(T('toast_select_none')); return; }
+    for (var i = 0; i < list.length; i++) {
+      await downloadItem(list[i]);
+      await wait(220);
+    }
+    if (!silent) toast(T('toast_dl_all', { n: list.length }));
+  }
+  async function shareMany(list) {
+    if (!list.length) { toast(T('toast_select_none')); return; }
+    try {
+      var files = [];
+      for (var i = 0; i < list.length; i++) {
+        var blob = await dataURLtoBlob(list[i].src);
+        files.push(new File([blob], (list[i].no || ('item' + (i + 1))) + '.jpg', { type: 'image/jpeg' }));
+      }
+      if (navigator.canShare && navigator.canShare({ files: files }) && navigator.share) {
+        try {
+          await navigator.share({ files: files, text: list.map(function (it) { return itemCopyText(it); }).join('\n\n') });
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+    } catch (e) {}
+    toast(T('toast_share_fallback'));
+    await downloadMany(list, true);
+  }
+
+  /* ══════════════════════ 9. 3번 탭 · 당근 출고 ══════════════════════ */
+  function aiFillInfo() {
+    var ai = state.form.ai || 'idle';
+    if (ai === 'reading') return { b: T('ks_ai_reading_b'), s: T('ks_ai_reading_s'), warn: false };
+    if (ai === 'done') return { b: T('ks_ai_done_b'), s: T('ks_ai_done_s'), warn: false };
+    if (ai === 'partial') return { b: T('ks_ai_partial_b'), s: T('ks_ai_partial_s'), warn: false };
+    if (ai === 'fail') return { b: T('ks_ai_fail_b'), s: T('ks_ai_fail_s'), warn: true };
+    if (ai === 'nokey') return { b: T('ks_ai_nokey_b'), s: T('ks_ai_nokey_s'), warn: true };
+    return { b: T('ks_ai_idle_b'), s: T('ks_ai_idle_s'), warn: false };
+  }
+  function submitLabel() {
+    var kd = normDate(state.form.kdate);
+    return kd ? T('ks_submit_date', { d: kd }) : T('ks_submit');
+  }
+  function formHTML() {
+    var f = state.form;
+    if (!f.open) {
+      return '<button type="button" class="formbar" data-act="ks-toggle">' +
+        '<b><span class="plus">＋</span>' + esc(T('ks_head')) + '</b>' +
+        '<small>' + esc(T('ks_collapsed_sub')) + '</small><i aria-hidden="true">›</i></button>';
+    }
+    var slot = function (i, ic, lb) {
+      if (f.photos[i]) {
+        return '<span class="shotpic"><img src="' + esc(f.photos[i]) + '" alt="" />' +
+          '<button type="button" class="x" data-act="ks-rm" data-i="' + i + '" aria-label="' + esc(T('ks_del')) + '">×</button></span>';
+      }
+      return '<button type="button" class="shot" data-act="ks-pick" data-i="' + i + '" aria-label="' + esc(lb) + '">' +
+        '<span class="sico" aria-hidden="true">' + ic + '</span><em>' + esc(lb) + '</em></button>';
+    };
+    var ai = aiFillInfo();
+    return '<section class="formcard">' +
+      '<div class="fc-head"><h2><span class="plus">＋</span>' + esc(T('ks_head')) + '</h2>' +
+        '<span class="fc-sub">' + esc(T('ks_sub')) + '</span></div>' +
+      '<div class="shotrow">' + slot(0, '🛍️', T('ks_shot_item')) + slot(1, '🚚', T('ks_shot_pick')) +
+        (f.photos.length < 2 ? '<button type="button" class="addshot" data-act="ks-pick" data-i="' + f.photos.length + '" aria-label="' + esc(T('ks_add')) + '"><span aria-hidden="true">＋</span><small>' + esc(T('ks_add')) + '</small></button>' : '') +
+        '<div class="aifill' + (ai.warn ? ' warn' : '') + '"><b>' + esc(ai.b) + '</b><small>' + esc(ai.s) + '</small></div>' +
+      '</div>' +
+      '<div class="formrow">' +
+        '<div class="mini"><span class="lb">' + esc(T('ks_kno')) + ' <i class="auto">' + esc(T('ai_badge')) + '</i></span>' +
+          '<input id="ksKno" type="text" autocomplete="off" value="' + esc(f.kno) + '" placeholder="' + esc(T('ph_kno')) + '" aria-label="' + esc(T('ks_kno')) + '" /></div>' +
+        '<div class="mini dt"><span class="lb">' + esc(T('ks_kdate')) + '</span>' +
+          '<span class="dtwrap"><input id="ksKdate" class="dti" type="text" inputmode="numeric" autocomplete="off" maxlength="8" value="' + esc(f.kdate) + '" placeholder="' + esc(T('ph_kdate')) + '" aria-label="' + esc(T('ks_kdate')) + '" />' +
+          '<button type="button" class="cal" data-act="ks-cal" aria-label="' + esc(T('ks_cal_aria')) + '">📅</button></span></div>' +
+      '</div>' +
+      '<div class="formrow">' +
+        '<div class="mini"><span class="lb">' + esc(T('ks_name')) + ' <i class="auto">' + esc(T('ai_badge')) + '</i></span>' +
+          '<input id="ksName" type="text" autocomplete="off" value="' + esc(f.name) + '" placeholder="' + esc(T('ph_name')) + '" aria-label="' + esc(T('ks_name')) + '" /></div>' +
+        '<div class="mini money"><span class="lb">' + esc(T('ks_price')) + ' <i class="auto">' + esc(T('ai_badge')) + '</i></span>' +
+          '<span class="inwrap"><input id="ksPrice" type="text" inputmode="numeric" autocomplete="off" value="' + esc(fmtWon(f.price)) + '" placeholder="' + esc(T('ph_price')) + '" aria-label="' + esc(T('ks_price')) + '" />' +
+          '<i class="unit">' + esc(T('won')) + '</i></span></div>' +
+      '</div>' +
+      '<button type="button" class="submit" id="ksSubmit" data-act="ks-submit">' + esc(submitLabel()) + '</button>' +
+    '</section>';
+  }
+
+  function stepsHTML() {
+    return '<div class="steps" role="tablist">' +
+      '<button type="button" role="tab" class="step' + (state.ksSub === 'list' ? ' on' : '') + '" data-act="ks-sub" data-v="list" aria-selected="' + (state.ksSub === 'list') + '">' +
+        '<span class="sl">' + esc(T('step_list')) + ' <i>' + state.dispatches.length + '</i></span><span class="sth">' + esc(T('step_list_sub')) + '</span></button>' +
+      '<button type="button" role="tab" class="step green' + (state.ksSub === 'done' ? ' on' : '') + '" data-act="ks-sub" data-v="done" aria-selected="' + (state.ksSub === 'done') + '">' +
+        '<span class="sl">' + esc(T('step_done')) + ' <i>' + state.done.length + '</i></span><span class="sth">' + esc(T('step_done_sub')) + '</span></button>' +
+    '</div>';
+  }
+
+  function groupByDate(list, dateKey) {
+    var keys = [], map = {};
+    list.forEach(function (r) {
+      var k = normDate(r[dateKey] || '') || '—';
+      if (!map[k]) { map[k] = []; keys.push(k); }
+      map[k].push(r);
+    });
+    keys.sort(function (a, b) { return dateSortKey(a) - dateSortKey(b); });
+    return keys.map(function (k) { return { key: k, list: map[k] }; });
+  }
+
+  function dispatchListHTML() {
+    if (!state.dispatches.length) {
+      return '<div class="emptybox"><span class="ico" aria-hidden="true">📋</span>' +
+        '<b>' + esc(T('ks_empty_t')) + '</b><span class="sub">' + esc(T('ks_empty_s')) + '</span></div>';
+    }
+    var html = '';
+    groupByDate(state.dispatches, 'kdate').forEach(function (g) {
+      var sum = g.list.reduce(function (a, b) { return a + (Number(b.price) || 0); }, 0);
+      html += '<div class="dayhead"><b>' + esc(T('ks_day', { d: kdateLabel(g.key) })) + '</b>' +
+        '<span>' + esc(T('ks_day_sum', { n: g.list.length, total: sum.toLocaleString('en-US') })) + '</span></div>';
+      html += g.list.map(function (d) {
+        return '<article class="kscard" data-id="' + esc(d.id) + '">' +
+          '<div class="ks-top">' +
+            '<div class="thumb">' + (d.src ? '<img src="' + esc(d.src) + '" alt="" />' : '') + '</div>' +
+            '<div class="ks-info">' +
+              '<div class="ks-l1"><span class="no">' + esc(d.no) + '</span><span class="ks-dt">📅 ' + esc(kdateLabel(d.kdate)) + '</span></div>' +
+              '<h3 class="ks-nm">' + esc(d.name) + '</h3>' +
+              '<div class="ks-kno"><i>' + esc(T('ks_kno_label')) + '</i><b>' + esc(d.kno) + '</b></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ks-price"><span class="plab">' + esc(T('ks_price_label')) + '</span>' +
+            '<b>' + esc(Number(d.price || 0).toLocaleString('en-US')) + '<em>' + esc(T('won')) + '</em></b></div>' +
+          '<div class="ks-acts">' +
+            '<button type="button" class="kb prev" data-act="ks-prev">' + esc(T('ks_prev')) + '</button>' +
+            '<button type="button" class="kb done" data-act="ks-done">' + esc(T('ks_complete')) + '</button>' +
+            '<button type="button" class="kb del" data-act="ks-del" aria-label="' + esc(T('ks_del')) + '">🗑</button>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+    });
+    return html;
+  }
+
+  function doneHTML() {
+    var done = state.done;
+    var doneSum = done.reduce(function (a, b) { return a + (Number(b.price) || 0); }, 0);
+    var sales = state.sales || defaultSales();
+    var monthNum = Number(String(sales.month || ymNow()).split('-')[1]) || (new Date().getMonth() + 1);
+    var html = '<article class="sumcard">' +
+      '<div class="sum-h"><span class="ttl">' + esc(T('sum_title')) + '</span>' +
+        '<span class="cnt">' + esc(T('sum_cnt', { n: done.length })) + '</span>' +
+        '<button type="button" class="reset" data-act="ks-reset">' + esc(T('sum_reset')) + '</button></div>' +
+      '<div class="sum-num">' + esc(doneSum.toLocaleString('en-US')) + '<em>' + esc(T('won')) + '</em></div>' +
+      '<div class="sum-total"><span>' + esc(T('sum_total')) + '</span>' +
+        '<b>' + esc(Number(sales.monthTotal || 0).toLocaleString('en-US')) + esc(T('won')) + '</b>' +
+        '<small>' + esc(T('sum_month', { m: monthNum })) + '</small></div>' +
+    '</article>';
+    html += '<div class="donehead"><b>' + esc(T('done_head')) + '</b>' +
+      '<span class="cnt2">' + esc(T('sum_cnt', { n: done.length })) + '</span>' +
+      '<button type="button" class="clear" data-act="ks-clear">' + esc(T('done_clear')) + '</button></div>';
+    if (!done.length) {
+      html += '<div class="emptynote">' + esc(T('done_empty')) + '</div>';
+    } else {
+      groupByDate(done, 'kdate').forEach(function (g) {
+        var sum = g.list.reduce(function (a, b) { return a + (Number(b.price) || 0); }, 0);
+        html += '<div class="dayhead"><b>' + esc(T('ks_day', { d: kdateLabel(g.key) })) + '</b>' +
+          '<span>' + esc(T('ks_day_sum', { n: g.list.length, total: sum.toLocaleString('en-US') })) + '</span></div>';
+        html += g.list.map(function (d) {
+          return '<article class="drow" data-id="' + esc(d.id) + '">' +
+            '<div class="thumb">' + (d.src ? '<img src="' + esc(d.src) + '" alt="" />' : '') + '</div>' +
+            '<div class="dmain"><b>' + esc(d.name) + '</b>' +
+              '<span>' + esc(d.kno || '') + ' · 📅 ' + esc(kdateLabel(d.kdate)) + '</span></div>' +
+            '<span class="amt">+' + esc(Number(d.price || 0).toLocaleString('en-US')) + '<small>' + esc(T('won')) + '</small></span>' +
+          '</article>';
+        }).join('');
+      });
+    }
+    if (done.length > 0 && state.dispatches.length === 0) {
+      html += '<div class="emptybox"><span class="ico" aria-hidden="true">🎉</span>' +
+        '<b>' + esc(T('all_clear_t')) + '</b><span class="sub">' + esc(T('all_clear_s')) + '</span></div>';
+    }
+    return html;
+  }
+
+  function renderDispatch() {
+    var main = $('main');
+    var html = formHTML() + stepsHTML();
+    html += (state.ksSub === 'done') ? doneHTML() : dispatchListHTML();
+    main.innerHTML = html;
+  }
+
+  /* ── 판매완료 등록 사진 (최대 2장) ── */
+  async function addSalePhotos(fileList) {
+    var files = Array.prototype.slice.call(fileList || []).filter(function (f) {
+      return f && (/^image\//.test(f.type || '') || /\.(jpe?g|png|webp)$/i.test(f.name || ''));
+    });
+    if (!files.length) return;
+    var room = 2 - state.form.photos.length;
+    if (room <= 0) { toast(T('toast_ks_maxphoto')); return; }
+    var take = files.slice(0, room);
+    for (var i = 0; i < take.length; i++) {
+      try {
+        var durl = await fileToDataURL(take[i]);
+        var img = await loadImg(durl);
+        var small = resizeImage(img, 1024, 0.8);
+        state.form.photos.push(small);
+      } catch (e) {}
+    }
+    state.form.open = true;
+    if (state.tab === 'dispatch') renderDispatch();
+    if (state.form.photos.length) extractSaleInfo();
+  }
+
+  async function extractSaleInfo() {
+    var photos = state.form.photos.slice(0, 2);
+    if (!photos.length) return;
+    if (!aiKey()) { state.form.ai = 'nokey'; if (state.tab === 'dispatch') renderDispatch(); return; }
+    state.form.ai = 'reading';
+    if (state.tab === 'dispatch') renderDispatch();
+    try {
+      var imgs = photos.map(function (p) { return { url: p, detail: 'high' }; });
+      var out = await aiChat(EXTRACT_SYS, EXTRACT_ASK, imgs, 350, 0);
+      var got = 0;
+      var kno = String((out && out.kno) || '').trim();
+      if (kno) { state.form.kno = kno; got++; }
+      var kd = normDate((out && out.kdate) || '');
+      if (kd) { state.form.kdate = kd; got++; }
+      var nm = String((out && out.name) || '').trim();
+      if (nm) { state.form.name = nm; got++; }
+      var pv = out && out.price;
+      var pn = (typeof pv === 'number') ? Math.round(pv) : Number(String(pv || '').replace(/[^\d]/g, ''));
+      if (pn > 0) { state.form.price = String(pn); got++; }
+      state.form.ai = got === 4 ? 'done' : (got > 0 ? 'partial' : 'fail');
+    } catch (e) {
+      state.form.ai = 'fail';
+    }
+    if (state.tab === 'dispatch') renderDispatch();
+  }
+
+  function normName(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
+  function matchItemId(name) {
+    var q = normName(name);
+    if (!q) return '';
+    var hit = null;
+    state.items.forEach(function (it) { if (!hit && normName(it.name) === q) hit = it; });
+    if (!hit) {
+      state.items.forEach(function (it) {
+        if (hit) return;
+        var n = normName(it.name);
+        if (n.length >= 4 && q.length >= 4 && (n.indexOf(q) >= 0 || q.indexOf(n) >= 0)) hit = it;
+      });
+    }
+    return hit ? hit.id : '';
+  }
+
+  async function createDispatch() {
+    var f = state.form;
+    var kno = String(f.kno || '').trim();
+    var kdate = normDate(f.kdate);
+    var name = String(f.name || '').trim();
+    var priceStr = String(f.price || '').replace(/[^\d]/g, '');
+    var price = Number(priceStr) || 0;
+    if (!kno) { toast(T('v_kno')); focusEl('ksKno'); return; }
+    if (!kdate) { toast(T('v_kdate')); focusEl('ksKdate'); return; }
+    if (!name) { toast(T('v_name')); focusEl('ksName'); return; }
+    if (!price) { toast(T('v_price')); focusEl('ksPrice'); return; }
+    var no = f.no || takeNo();
+    var src = '';
+    if (f.photos[0]) src = await shrinkDataURL(f.photos[0], 480, 0.72);
+    var now = Date.now();
+    var rec = {
+      id: uid(), no: no, src: src, name: name, price: price, kno: kno, kdate: kdate,
+      itemId: matchItemId(name), createdAt: now, updatedAt: now, _pending: true
+    };
+    state.dispatches.push(rec);
+    persist('dispatches');
+    touchPush('dispatches', rec);
+    state.form = { open: false, photos: [], name: '', price: '', kno: '', kdate: '', no: '', ai: 'idle' };
+    state.ksSub = 'list';
+    render();
+    toast(T('toast_ks_created'));
+  }
+  function focusEl(id) { try { var e = $(id); if (e) e.focus(); } catch (err) {} }
+
+  function addTrash(kind, rec) {
+    if (!rec) return;
+    var entry = {
+      id: kind + '__' + rec.id, refId: rec.id, kind: kind, no: rec.no || '', name: rec.name || '',
+      price: Number(rec.price) || 0, kno: rec.kno || '', kdate: rec.kdate || '',
+      deletedAt: Date.now(), updatedAt: Date.now(), _pending: true
+    };
+    /* 같은 항목이 이미 있으면 중복 방지 */
+    for (var i = 0; i < state.trash.length; i++) if (state.trash[i].id === entry.id) { state.trash.splice(i, 1); break; }
+    state.trash.push(entry);
+    persist('trash');
+    touchPush('trash', entry);
+  }
+  function isTombstone(col, id) {
+    for (var i = 0; i < state.trash.length; i++) if (state.trash[i].kind === col && state.trash[i].refId === id) return true;
+    return false;
+  }
+
+  function completeDispatch(id) {
+    var idx = -1;
+    for (var i = 0; i < state.dispatches.length; i++) if (state.dispatches[i].id === id) { idx = i; break; }
+    if (idx < 0) return;
+    var d = state.dispatches[idx];
+    state.dispatches.splice(idx, 1);
+    addTrash('dispatch', d);
+    cloudDelete('dispatches', id);
+
+    var now = Date.now();
+    var rec = {
+      id: d.id, no: d.no, src: d.src, name: d.name, price: Number(d.price) || 0, kno: d.kno, kdate: d.kdate,
+      itemId: d.itemId || '', doneAt: now, updatedAt: now, _pending: true
+    };
+    state.done.push(rec);
+    persist('done');
+    touchPush('done', rec);
+
+    var s = state.sales || defaultSales();
+    var ym = ymNow();
+    if (s.month !== ym) { s.month = ym; s.monthTotal = 0; }
+    s.monthTotal = (Number(s.monthTotal) || 0) + (Number(d.price) || 0);
+    s.total = (Number(s.total) || 0) + (Number(d.price) || 0);
+    s.count = (Number(s.count) || 0) + 1;
+    s.updatedAt = now; s._pending = true;
+    state.sales = s;
+    persist('sales');
+    cloudSetSales(s);
+
+    /* 연결된 2번 상품 다운 항목이 있으면 함께 비운다 */
+    if (d.itemId) {
+      var ii = -1;
+      for (var j = 0; j < state.items.length; j++) if (state.items[j].id === d.itemId) { ii = j; break; }
+      if (ii >= 0) {
+        var it = state.items[ii];
+        state.items.splice(ii, 1);
+        addTrash('item', it);
+        cloudDelete('items', it.id);
+        persist('items');
+      }
+    }
+    persist('dispatches');
+    if (!state.dispatches.length) state.ksSub = 'done';
+    render();
+    toast(T('toast_ks_done'));
+  }
+
+  function prevDispatch(id) {
+    var idx = -1;
+    for (var i = 0; i < state.dispatches.length; i++) if (state.dispatches[i].id === id) { idx = i; break; }
+    if (idx < 0) return;
+    var d = state.dispatches[idx];
+    state.dispatches.splice(idx, 1);
+    addTrash('dispatch', d);
+    cloudDelete('dispatches', id);
+    state.form = {
+      open: true, photos: d.src ? [d.src] : [], name: d.name || '', price: String(d.price || ''),
+      kno: d.kno || '', kdate: d.kdate || '', no: d.no || '', ai: 'idle'
+    };
+    persist('dispatches');
+    render();
+    toast(T('toast_ks_prev'));
+  }
+
+  function deleteDispatch(id) {
+    var idx = -1;
+    for (var i = 0; i < state.dispatches.length; i++) if (state.dispatches[i].id === id) { idx = i; break; }
+    if (idx < 0) return;
+    var d = state.dispatches[idx];
+    state.dispatches.splice(idx, 1);
+    addTrash('dispatch', d);
+    cloudDelete('dispatches', id);
+    persist('dispatches');
+    render();
+    toast(T('toast_ks_del'));
+  }
+
+  function clearDone() {
+    var list = state.done.slice();
+    list.forEach(function (d) { addTrash('done', d); cloudDelete('done', d.id); });
+    state.done = [];
+    persist('done');
+    render();
+    toast(T('toast_ks_cleared'));
+  }
+  function resetSales() {
+    var s = defaultSales();
+    s.updatedAt = Date.now(); s._pending = true;
+    state.sales = s;
+    persist('sales');
+    cloudSetSales(s);
+    render();
+    toast(T('toast_ks_reset'));
+  }
+
+  /* ══════════════════════ 10. 클라우드 동기화 (Firestore · shops/dream-karrot-only) ══════════════════════ */
+  function colRef(col) { return cloud.fs.collection(cloud.db, 'shops', SHOP, col); }
+  function docRef(col, id) { return cloud.fs.doc(cloud.db, 'shops', SHOP, col, id); }
+  function salesRef() { return cloud.fs.doc(cloud.db, 'shops', SHOP, 'sales', 'main'); }
+  function metaRef() { return cloud.fs.doc(cloud.db, 'shops', SHOP, 'meta', 'main'); }
+
+  function stripRec(col, rec) {
+    var o = {};
+    if (col === 'items') {
+      o.no = rec.no || ''; o.src = rec.src || ''; o.chest = rec.chest || ''; o.len = rec.len || '';
+      o.size = rec.size || ''; o.name = rec.name || ''; o.desc = rec.desc || '';
+      o.createdAt = rec.createdAt || 0; o.updatedAt = rec.updatedAt || 0;
+    } else if (col === 'dispatches') {
+      o.no = rec.no || ''; o.src = rec.src || ''; o.name = rec.name || ''; o.price = Number(rec.price) || 0;
+      o.kno = rec.kno || ''; o.kdate = rec.kdate || ''; o.itemId = rec.itemId || '';
+      o.createdAt = rec.createdAt || 0; o.updatedAt = rec.updatedAt || 0;
+    } else if (col === 'done') {
+      o.no = rec.no || ''; o.src = rec.src || ''; o.name = rec.name || ''; o.price = Number(rec.price) || 0;
+      o.kno = rec.kno || ''; o.kdate = rec.kdate || ''; o.itemId = rec.itemId || '';
+      o.doneAt = rec.doneAt || 0; o.updatedAt = rec.updatedAt || 0;
+    } else if (col === 'trash') {
+      o.refId = rec.refId || ''; o.kind = rec.kind || ''; o.no = rec.no || ''; o.name = rec.name || '';
+      o.price = Number(rec.price) || 0; o.kno = rec.kno || ''; o.kdate = rec.kdate || '';
+      o.deletedAt = rec.deletedAt || 0; o.updatedAt = rec.updatedAt || 0;
+    }
+    return o;
+  }
+
+  function cloudSet(col, rec) {
+    if (cloud.state !== 'live' || !cloud.fs) return Promise.resolve(false);
+    try {
+      return cloud.fs.setDoc(docRef(col, rec.id), stripRec(col, rec)).then(function () {
+        rec._pending = false;
+        return true;
+      }, function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+  function touchPush(col, rec) {
+    if (cloud.state === 'live') cloudSet(col, rec);
+  }
+  function cloudDelete(col, id) {
+    if (cloud.state !== 'live' || !cloud.fs) { queueDelete(col, id); return; }
+    try {
+      cloud.fs.deleteDoc(docRef(col, id)).catch(function () { queueDelete(col, id); });
+    } catch (e) { queueDelete(col, id); }
+  }
+  function queueDelete(col, id) {
+    try {
+      var q = JSON.parse(localStorage.getItem('dkonly_delq') || '[]');
+      if (!q.some(function (x) { return x.col === col && x.id === id; })) q.push({ col: col, id: id });
+      localStorage.setItem('dkonly_delq', JSON.stringify(q.slice(-100)));
+    } catch (e) {}
+  }
+  function cloudSetSales(s) {
+    if (cloud.state !== 'live' || !cloud.fs) return;
+    try {
+      cloud.fs.setDoc(salesRef(), {
+        month: s.month || ymNow(), monthTotal: Number(s.monthTotal) || 0, total: Number(s.total) || 0,
+        count: Number(s.count) || 0, updatedAt: s.updatedAt || Date.now()
+      }).then(function () { s._pending = false; }, function () {});
+    } catch (e) {}
+  }
+
+  function sameJSON(a, b) { try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; } }
+
+  function applyRemote(col, remote) {
+    var arr = state[col] || [];
+    var byId = {};
+    arr.forEach(function (r) { byId[r.id] = r; });
+    var out = [], changed = false;
+    Object.keys(remote).forEach(function (id) {
+      var rm = remote[id] || {};
+      var lc = byId[id];
+      if (lc && (lc._pending || (lc.updatedAt || 0) > (rm.updatedAt || 0))) {
+        out.push(lc);
+      } else {
+        var rec = Object.assign({}, rm, { id: id });
+        delete rec._pending;
+        if (col === 'items') rec.sel = lc ? (lc.sel !== false) : true;
+        if (lc && sameJSON(lc, rec)) out.push(lc);
+        else { out.push(rec); changed = true; }
+      }
+    });
+    arr.forEach(function (lc) {
+      if (remote[lc.id]) return;
+      if (lc._pending) { out.push(lc); return; }
+      if (col !== 'trash' && isTombstone(col, lc.id)) { changed = true; return; }  /* 다른 기기에서 삭제됨 */
+      /* 이 폰에만 있던 기록 → 클라우드로 올린다 */
+      lc._pending = true;
+      out.push(lc);
+      if (cloud.state === 'live') cloudSet(col, lc);
+    });
+    if (out.length !== arr.length) changed = true;
+    if (!changed) {
+      for (var i = 0; i < out.length; i++) if (out[i] !== arr[i]) { changed = true; break; }
+    }
+    if (changed) {
+      state[col] = out;
+      persist(col);
+    }
+    return changed;
+  }
+
+  function fetchCollection(col, snap) {
+    var remote = {};
+    snap.forEach(function (d) { var o = d.data() || {}; o.id = d.id; remote[d.id] = o; });
+    cloud.lastAt = Date.now();
+    var changed = applyRemote(col, remote);
+    if (changed) render();
+    paintCloud();
+  }
+
+  function pushPending() {
+    if (cloud.state !== 'live' || !cloud.fs) return;
+    ['items', 'dispatches', 'done', 'trash'].forEach(function (col) {
+      state[col].forEach(function (r) { if (r._pending) cloudSet(col, r); });
+    });
+    if (state.sales && state.sales._pending) cloudSetSales(state.sales);
+    /* 밀린 삭제 */
+    try {
+      var q = JSON.parse(localStorage.getItem('dkonly_delq') || '[]');
+      if (q.length) {
+        var rest = [];
+        var done = 0;
+        q.forEach(function (x) {
+          if (done < 20) { cloud.fs.deleteDoc(docRef(x.col, x.id)).then(function () {}, function () { rest.push(x); }); done++; }
+          else rest.push(x);
+        });
+        localStorage.setItem('dkonly_delq', JSON.stringify(rest));
+      }
+    } catch (e) {}
+  }
+
+  function setCloudLocal() {
+    cloud.state = 'local';
+    paintCloud();
+  }
+
+  function startSync() {
+    paintCloud();
+    var base = 'https://www.gstatic.com/firebasejs/' + FB_VER + '/';
+    Promise.all([
+      import(base + 'firebase-app.js'),
+      import(base + 'firebase-auth.js'),
+      import(base + 'firebase-firestore.js')
+    ]).then(function (mods) {
+      var appMod = mods[0], authMod = mods[1], fsMod = mods[2];
+      var app;
+      try { app = (appMod.getApps && appMod.getApps().length) ? appMod.getApp() : appMod.initializeApp(FB_CONF); }
+      catch (e) { app = appMod.initializeApp(FB_CONF); }
+      cloud.fs = fsMod;
+      cloud.db = fsMod.getFirestore(app);
+      var auth = authMod.getAuth(app);
+      var p = auth.currentUser ? Promise.resolve(auth.currentUser)
+        : authMod.signInAnonymously(auth).then(function (c) { return c.user; });
+      return p.then(function (u) {
+        cloud.uid = (u && u.uid) || '';
+        /* 공용 OpenAI 키 (shops/common/config/openai) — 읽기만 */
+        try {
+          fsMod.getDoc(fsMod.doc(cloud.db, 'shops', 'common', 'config', 'openai')).then(function (d) {
+            if (d && d.exists && d.exists()) sharedAiKey = (d.data() || {}).apiKey || '';
+          }).catch(function () {});
+        } catch (e) {}
+
+        /* 이 기기 등록 */
+        try {
+          var devPatch = {}; devPatch[cloud.uid || ('u' + Date.now())] = Date.now();
+          fsMod.setDoc(metaRef(), { devices: devPatch, updatedAt: Date.now() }, { merge: true }).catch(function () {});
+        } catch (e) {}
+
+        ['items', 'dispatches', 'done', 'trash'].forEach(function (col) {
+          try {
+            fsMod.onSnapshot(colRef(col), function (snap) { fetchCollection(col, snap); }, function () {
+              if (cloud.state !== 'live') setCloudLocal();
+            });
+          } catch (e) {}
+        });
+        try {
+          fsMod.onSnapshot(salesRef(), function (snap) {
+            cloud.lastAt = Date.now();
+            if (snap.exists && snap.exists()) {
+              var rm = snap.data() || {};
+              var lc = state.sales || defaultSales();
+              if (!(lc._pending || (lc.updatedAt || 0) > (rm.updatedAt || 0))) {
+                var next = {
+                  month: rm.month || ymNow(), monthTotal: Number(rm.monthTotal) || 0, total: Number(rm.total) || 0,
+                  count: Number(rm.count) || 0, updatedAt: rm.updatedAt || 0
+                };
+                if (!sameJSON(lc, next)) { state.sales = next; persist('sales'); render(); }
+              } else if (lc._pending) {
+                cloudSetSales(lc);
+              }
+            } else if (state.sales && (state.sales.monthTotal || state.sales.total)) {
+              cloudSetSales(state.sales);
+            }
+            paintCloud();
+          }, function () {});
+        } catch (e) {}
+        try {
+          fsMod.onSnapshot(metaRef(), function (snap) {
+            if (!snap.exists || !snap.exists()) return;
+            var m = snap.data() || {};
+            var dev = m.devices || {};
+            var now = Date.now();
+            var n = 0;
+            Object.keys(dev).forEach(function (k) { if (now - Number(dev[k] || 0) < 48 * 3600 * 1000) n++; });
+            cloud.devices = Math.max(1, n);
+            paintCloud();
+          }, function () {});
+        } catch (e) {}
+
+        cloud.state = 'live';
+        cloud.lastAt = Date.now();
+        paintCloud();
+        pushPending();
+        return 'live';
+      });
+    }).then(function (r) {
+      if (r === 'live') {
+        setInterval(function () {
+          pushPending();
+          if (cloud.state === 'live') paintCloud();
+        }, 8000);
+      }
+    }).catch(function () {
+      setCloudLocal();
+    });
+  }
+
+  /* ══════════════════════ 11. 이벤트 ══════════════════════ */
+  function setTab(tab) {
+    if (tab !== 'capture' && tab !== 'download' && tab !== 'dispatch') return;
+    state.tab = tab;
+    try { localStorage.setItem('dkonly_tab', tab); } catch (e) {}
+    render();
+  }
+  function setLang(lang) {
+    if (!I18N[lang]) return;
+    state.lang = lang;
+    try { localStorage.setItem(LS_LANG, lang); } catch (e) {}
+    render();
+  }
+
+  function bindEvents() {
+    /* 언어 */
+    $('langSwitch').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-lang]');
+      if (b) setLang(b.getAttribute('data-lang'));
+    });
+    /* 아이폰 홈 화면 배너 닫기 */
+    $('a2hsClose').addEventListener('click', function () {
+      try { localStorage.setItem(LS_A2HS, '1'); } catch (e) {}
+      renderBanner();
+    });
+    /* 하단 탭 */
+    $('tabs').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-tab]');
+      if (b) setTab(b.getAttribute('data-tab'));
+    });
+    /* 파일 입력 */
+    $('fileCam').addEventListener('change', function (e) {
+      var f = e.target.files; handleFiles(f); e.target.value = '';
+    });
+    $('fileAlb').addEventListener('change', function (e) {
+      var f = e.target.files; handleFiles(f); e.target.value = '';
+    });
+    $('ksFile').addEventListener('change', function (e) {
+      var f = e.target.files; addSalePhotos(f); e.target.value = '';
+    });
+    $('ksDatePick').addEventListener('change', function (e) {
+      var v = e.target.value; /* YYYY-MM-DD */
+      if (!v) return;
+      var m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (m) { state.form.kdate = m[2] + '/' + m[3]; if (state.tab === 'dispatch') renderDispatch(); }
+    });
+
+    /* 본문 클릭 (위임) */
+    $('main').addEventListener('click', function (e) {
+      var el = e.target.closest('[data-act]');
+      if (!el) return;
+      var act = el.getAttribute('data-act');
+      var card = el.closest('[data-id]');
+      var id = card ? card.getAttribute('data-id') : el.getAttribute('data-id');
+      if (act === 'pick-cam') { $('fileCam').click(); return; }
+      if (act === 'pick-alb') { $('fileAlb').click(); return; }
+      if (act === 'zoom') { state.modal = id; renderModal(); return; }
+      if (act === 'save1') { var c1 = findWork(id); if (c1) saveCut(c1, 1); return; }
+      if (act === 'save2') { var c2 = findWork(id); if (c2) saveCut(c2, 2); return; }
+      if (act === 'move') { moveToDownload(); return; }
+      if (act === 'dl-sel') { var it = findItem(id); if (it) { it.sel = it.sel === false; persist('items'); renderDownload(); } return; }
+      if (act === 'dl-all') {
+        var allOn = state.items.length > 0 && state.items.every(function (x) { return x.sel !== false; });
+        state.items.forEach(function (x) { x.sel = !allOn; });
+        persist('items'); renderDownload(); return;
+      }
+      if (act === 'dl-copy') {
+        var ic = findItem(id);
+        if (ic) copyText(itemCopyText(ic)).then(function (ok) { toast(ok ? T('toast_copied') : T('toast_select_none')); });
+        return;
+      }
+      if (act === 'dl-dl') { var idd = findItem(id); if (idd) { downloadItem(idd); toast(T('toast_dl_one', { no: idd.no || '' })); } return; }
+      if (act === 'dl-dlall') {
+        var sel1 = state.items.filter(function (x) { return x.sel !== false; });
+        downloadMany(sel1); return;
+      }
+      if (act === 'dl-share') {
+        var sel2 = state.items.filter(function (x) { return x.sel !== false; });
+        shareMany(sel2); return;
+      }
+      /* 3번 탭 */
+      if (act === 'ks-toggle') { state.form.open = true; renderDispatch(); return; }
+      if (act === 'ks-pick') { $('ksFile').click(); return; }
+      if (act === 'ks-rm') {
+        var pi = Number(el.getAttribute('data-i'));
+        state.form.photos.splice(pi, 1);
+        renderDispatch(); return;
+      }
+      if (act === 'ks-cal') {
+        var dp = $('ksDatePick');
+        dp.value = dateToISO(state.form.kdate) || new Date().toISOString().slice(0, 10);
+        try { if (dp.showPicker) dp.showPicker(); else dp.click(); } catch (err) { try { dp.focus(); dp.click(); } catch (e2) {} }
+        return;
+      }
+      if (act === 'ks-sub') { state.ksSub = el.getAttribute('data-v') || 'list'; renderDispatch(); return; }
+      if (act === 'ks-submit') { createDispatch(); return; }
+      if (act === 'ks-prev') { prevDispatch(id); return; }
+      if (act === 'ks-done') { completeDispatch(id); return; }
+      if (act === 'ks-del') { deleteDispatch(id); return; }
+      if (act === 'ks-clear') { clearDone(); return; }
+      if (act === 'ks-reset') { resetSales(); return; }
+      if (act === 'mclose') { state.modal = null; renderModal(); return; }
+      if (act === 'mclose-bg') { if (e.target === el) { state.modal = null; renderModal(); } return; }
+    });
+
+    /* 본문 입력 (위임) */
+    $('main').addEventListener('input', function (e) {
+      var inp = e.target;
+      if (!inp || !inp.tagName || inp.tagName !== 'INPUT') return;
+      if (inp.getAttribute('data-f')) {
+        var card = inp.closest('.item');
+        if (!card) return;
+        var cut = findWork(card.getAttribute('data-id'));
+        if (!cut) return;
+        var f = inp.getAttribute('data-f');
+        var v = inp.value;
+        if (f === 'chest' || f === 'len') { v = v.replace(/[^\d.]/g, ''); if (inp.value !== v) inp.value = v; }
+        if (f === 'size' || f === 'no') v = v.toUpperCase();
+        cut[f] = v;
+        cut.updatedAt = Date.now();
+        persist('work');
+        return;
+      }
+      if (inp.id === 'ksKno') { state.form.kno = inp.value; return; }
+      if (inp.id === 'ksKdate') {
+        state.form.kdate = inp.value;
+        var sb = $('ksSubmit'); if (sb) sb.textContent = submitLabel();
+        return;
+      }
+      if (inp.id === 'ksName') { state.form.name = inp.value; return; }
+      if (inp.id === 'ksPrice') {
+        var digits = inp.value.replace(/[^\d]/g, '');
+        state.form.price = digits;
+        inp.value = digits ? Number(digits).toLocaleString('en-US') : '';
+        return;
+      }
+    });
+
+    /* 입력칸에서 손 떼면 수거 날짜를 12/17 형식으로 정리 */
+    $('main').addEventListener('focusout', function (e) {
+      var inp = e.target;
+      if (inp && inp.id === 'ksKdate') {
+        var nd = normDate(inp.value);
+        state.form.kdate = nd;
+        if (inp.value !== nd) inp.value = nd;
+        var sb = $('ksSubmit'); if (sb) sb.textContent = submitLabel();
+      }
+      if (inp && inp.getAttribute && inp.getAttribute('data-f') === 'no') {
+        var card = inp.closest('.item'); if (card) { var c = findWork(card.getAttribute('data-id')); if (c && !c.no) { c.no = takeNo(); inp.value = c.no; persist('work'); } }
+      }
+    });
+
+    /* 키보드 ESC → 확대 모달 닫기 */
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && state.modal) { state.modal = null; renderModal(); }
+    });
+    /* 모달 배경 클릭 (modalRoot는 main 밖) */
+    $('modalRoot').addEventListener('click', function (e) {
+      var el = e.target.closest('[data-act]');
+      if (!el) return;
+      var act = el.getAttribute('data-act');
+      if (act === 'mclose' || (act === 'mclose-bg' && e.target === el)) { state.modal = null; renderModal(); }
+    });
+
+    window.addEventListener('online', function () { pushPending(); });
+  }
+
+  function registerSW() {
+    if (!('serviceWorker' in navigator)) return;
+    try {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    } catch (e) {}
+  }
+
+  /* ══════════════════════ 12. 시작 ══════════════════════ */
+  async function init() {
+    await idbOpen();
+    var lang = 'ko';
+    try { lang = localStorage.getItem(LS_LANG) || 'ko'; } catch (e) {}
+    state.lang = I18N[lang] ? lang : 'ko';
+
+    var w = await loadState('work'); state.work = Array.isArray(w) ? w : [];
+    var it = await loadState('items'); state.items = Array.isArray(it) ? it : [];
+    var dp = await loadState('dispatches'); state.dispatches = Array.isArray(dp) ? dp : [];
+    var dn = await loadState('done'); state.done = Array.isArray(dn) ? dn : [];
+    var tr = await loadState('trash'); state.trash = Array.isArray(tr) ? tr : [];
+    var sl = await loadState('sales'); state.sales = (sl && typeof sl === 'object') ? sl : defaultSales();
+    var sq = await loadState('seq'); state.seq = Number(sq) || 0;
+    var pc = await loadState('photoCount'); state.photoCount = Number(pc) || 0;
+
+    try {
+      var q = new URLSearchParams(location.search).get('tab');
+      var saved = localStorage.getItem('dkonly_tab');
+      var tab = q || saved;
+      if (tab === 'capture' || tab === 'download' || tab === 'dispatch') state.tab = tab;
+    } catch (e) {}
+
+    window.__dk = {
+      state: state, cloud: cloud, I18N: I18N,
+      aiKey: aiKey, normDate: normDate, kdateLabel: kdateLabel, nextNo: nextNo
+    };
+
+    bindEvents();
+    render();
+    registerSW();
+    startSync();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

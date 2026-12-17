@@ -1,0 +1,5 @@
+_test/fixtures/
+_test/shots/
+_test/smoke1.png
+__pycache__/
+*.pyc
