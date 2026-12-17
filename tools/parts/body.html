@@ -1,0 +1,244 @@
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🥕</span>
+      <div class="brand-tx">
+        <h1 id="brandTitle">🥕 드림 당근셀러</h1>
+        <p id="brandSub">사진 분할 → 상품 다운 → 당근 출고</p>
+      </div>
+    </div>
+    <div class="langbar" id="langBar" role="group" aria-label="Language">
+      <button type="button" data-lang="ko" aria-pressed="true">한국어</button>
+      <button type="button" data-lang="th" aria-pressed="false">ไทย</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <button type="button" class="iconbtn" id="btnMore" aria-label="더보기 · 설정">⋯</button>
+  </div>
+</header>
+
+<!-- ══════════════ 1번 탭 · 📸 촬영 · 분할 ══════════════ -->
+<main id="viewCapture" class="wrap" hidden>
+  <div class="capbar">
+    <span class="pill" id="stNo">No. A001</span>
+    <span class="capsub" id="stSub">사진을 올리면 장수에 맞춰 자동으로 분할돼요.</span>
+  </div>
+
+  <!-- 1. 사진 -->
+  <section class="card">
+    <div class="card-head">
+      <h2>1. 사진</h2>
+      <span class="cnt" id="stPhotoCnt">0장</span>
+    </div>
+    <div class="shoot">
+      <label class="shot cam">
+        <span class="ico">📸</span>
+        <span class="lb">카메라로 찍기</span>
+        <span class="sub">누르면 바로 카메라</span>
+        <input type="file" id="stCam" accept="image/*" capture="environment" />
+      </label>
+      <label class="shot album">
+        <span class="ico">🖼️</span>
+        <span class="lb">앨범에서 여러 장</span>
+        <span class="sub">한 번에 2~6장</span>
+        <input type="file" id="stAlbum" accept="image/*" multiple />
+      </label>
+    </div>
+    <div class="pgrid" id="stPGrid"></div>
+    <p class="hint" id="stPHint">4장 7컷 · 5장 8컷 · 6장 9컷 · 마지막 컷에 품번</p>
+    <button type="button" class="linkbtn" id="stClear" style="display:none">사진 모두 지우기</button>
+  </section>
+
+  <!-- 2. 가단 · 총장 · 사이즈 · 품번 -->
+  <section class="card">
+    <div class="card-head"><h2>2. 가단 · 총장 · 사이즈 · 품번</h2><span class="cnt">숫자만 입력</span></div>
+    <div class="field">
+      <span class="lb"><span aria-hidden="true">📏</span> 가단 · 총장 · 사이즈</span>
+      <div class="meas">
+        <div class="mline">
+          <span class="mlb">가단</span>
+          <input id="stChest" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="가슴단면 cm" />
+          <span class="u">cm</span>
+          <span class="inch off" id="stChestIn">—</span>
+        </div>
+        <div class="mline">
+          <span class="mlb">총장</span>
+          <input id="stLen" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="총장 cm" />
+          <span class="u">cm</span>
+          <span class="inch off" id="stLenIn">—</span>
+        </div>
+        <div class="mline">
+          <span class="mlb">사이즈</span>
+          <input id="stSize" type="text" autocomplete="off" maxlength="12" placeholder="L" aria-label="표기 사이즈" />
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="stNoInput">품번</label>
+      <div class="with-btn">
+        <input class="input num" id="stNoInput" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" placeholder="A001" />
+        <button type="button" class="btn-mini" id="stNext">+1</button>
+      </div>
+      <div class="chiprow pfxrow" id="stPfxRow"></div>
+    </div>
+  </section>
+
+  <!-- 3. 분할 -->
+  <section class="card">
+    <div class="split-top">
+      <h2>3. 분할</h2>
+      <select class="sel" id="stQuality" aria-label="분할 화질">
+        <option value="720" selected>720 · 빠름</option>
+        <option value="1080">1080 · 고화질</option>
+      </select>
+    </div>
+    <div class="switch-row">
+      <div class="txt">
+        <b>🏷️ 마지막 컷에 품번</b>
+        <span>마지막 사진 우측 하단에 품번이 찍혀 나가요</span>
+      </div>
+      <button type="button" class="switch" id="stStampNo" data-on="1">ON</button>
+    </div>
+    <div class="switch-row">
+      <div class="txt">
+        <b>✂️ 누끼 (배경 정리)</b>
+        <span>ON이면 옷 뒤 배경을 흰색으로 지워요 · 끄면 사진 그대로</span>
+      </div>
+      <button type="button" class="switch" id="stNukki" data-on="0">OFF</button>
+    </div>
+    <button type="button" class="splitmini" id="stSplit">⚡ 1초 자동분할</button>
+    <p class="status" id="stSplitStatus">사진을 올리면 장수에 맞춰 자동으로 분할돼요.</p>
+    <div class="rgrid" id="stRGrid"></div>
+  </section>
+
+  <!-- 4. 저장 · 보내기 -->
+  <section class="card">
+    <div class="card-head"><h2>4. 저장 · 보내기</h2><span class="cnt" id="stCutsCnt"></span></div>
+    <button type="button" class="capgo" id="stSave">📥 상품 다운으로 올리기</button>
+    <p class="hint" id="stSaveHint">AI가 라벨·사이즈를 읽어 상품명·상세설명을 써서 2번으로 보내요</p>
+    <button type="button" class="linkbtn" id="stBack2">🧹 비우고 다음 상품</button>
+  </section>
+</main>
+
+<!-- ══════════════ 2번 탭 · 📥 상품 다운 ══════════════ -->
+<main id="viewShare" class="wrap" hidden>
+  <div class="searchrow">
+    <button type="button" class="selbtn" id="shSelAll" aria-pressed="false" aria-label="전체 선택" title="전체 선택"><span class="selb-i">☑️</span><span class="selb-t">전체 선택</span></button>
+    <div class="qbox">
+      <input id="shQ" class="input" type="search" inputmode="search" autocomplete="off"
+             placeholder="🔍 품번 · 상품명 검색" aria-label="상품 검색" />
+      <button type="button" class="qclear" id="shQClear" hidden aria-label="검색어 지우기">✕</button>
+    </div>
+  </div>
+  <div class="shact2">
+    <button type="button" class="sact save" id="shDlAll">📥 전체 한 번에 다운</button>
+    <button type="button" class="sact share" id="shShareAll">💬 카톡 공유</button>
+  </div>
+  <p class="hint" id="shCount" style="margin:0"></p>
+  <section id="shList" class="list" aria-live="polite"></section>
+</main>
+
+<!-- ══════════════ 3번 탭 · 🚚 당근 출고 (판매 캡처 → 출고지시서 → 출고 완료·매출) ══════════════ -->
+<main id="viewKship" class="wrap" hidden></main>
+
+<!-- ══════════════ 하단 탭 (3개) ══════════════ -->
+<nav class="tabs" aria-label="탭">
+  <button type="button" data-tab="capture" class="on" aria-selected="true">
+    <span class="ti" aria-hidden="true">📸</span><span class="tl">촬영·분할</span>
+  </button>
+  <button type="button" data-tab="share" class="sh" aria-selected="false">
+    <span class="ti" aria-hidden="true">📥</span><span class="tl">상품 다운</span>
+    <i class="tbadge" id="badgeS" hidden>0</i>
+  </button>
+  <button type="button" data-tab="kship" class="ks" aria-selected="false">
+    <span class="ti" aria-hidden="true">🚚</span><span class="tl">당근 출고</span>
+  </button>
+</nav>
+
+<!-- ══════════════ 더보기 · 설정 ══════════════ -->
+<div class="sheet" id="moreSheet" role="dialog" aria-modal="true" aria-label="더보기">
+  <div class="sheet-in">
+    <div class="sheet-head"><h3>더보기 · 설정</h3><button type="button" class="mini" data-close="moreSheet" aria-label="닫기">✕</button></div>
+
+    <button type="button" class="mbtn primary" id="btnInstall" hidden>
+      <span class="mi">📲</span>
+      <span class="mt">홈 화면에 앱으로 설치<small>바탕화면 아이콘으로 바로 열기</small></span>
+    </button>
+    <div class="mnote" id="installHow" data-i18n-html="install">
+      <b>앱으로 설치:</b> 크롬 오른쪽 위 <b>⋮</b> → <b>앱 설치</b>(또는 <b>홈 화면에 추가</b>)를 누르면 바탕화면 아이콘이 생겨요.
+    </div>
+
+    <div style="height:10px"></div>
+    <button type="button" class="mbtn" id="btnBackup">
+      <span class="mi">⬇️</span>
+      <span class="mt">JSON 백업 (사진 포함)<small>폰을 바꾸거나 지우기 전에 저장</small></span>
+    </button>
+    <button type="button" class="mbtn" id="btnRestore">
+      <span class="mi">⬆️</span>
+      <span class="mt">JSON 불러오기<small>백업 파일로 되돌리기 (지금 데이터 교체)</small></span>
+    </button>
+    <input type="file" id="restoreFile" accept="application/json,.json" hidden />
+
+    <div class="mnote" id="usageNote">저장 공간 확인 중…</div>
+    <div class="mnote" id="syncNote">공용 저장소 연결 확인 중…</div>
+
+    <div style="height:10px"></div>
+    <div class="aikey" id="aiKeyBox">
+      <div class="aikey-head"><b>🤖 OpenAI API 키</b> <span>보조 기능 · 선택</span></div>
+      <div class="aikey-row">
+        <input class="input" id="aiKeyInput" type="password" autocomplete="off" autocapitalize="off"
+               spellcheck="false" placeholder="sk-..." aria-label="OpenAI API 키" />
+        <button type="button" class="btn-mini" id="aiKeySave">저장</button>
+      </div>
+      <div class="aikey-row" style="justify-content:space-between">
+        <span class="aikey-note" id="aiKeyNote">아직 없음 · 선택</span>
+        <button type="button" class="aikey-del" id="aiKeyDel" style="display:none">삭제</button>
+      </div>
+      <p class="mnote">공용 AI 키가 연결돼 있어요 · 내 키를 넣으면 이 폰에만 저장돼요. 사진 분석할 때만 OpenAI로 전송돼요.</p>
+    </div>
+
+    <div style="height:10px"></div>
+    <button type="button" class="mbtn danger" id="btnWipe">
+      <span class="mi">🗑️</span>
+      <span class="mt">상품 전체 삭제<small>되돌릴 수 없어요 (백업 먼저)</small></span>
+    </button>
+    <p class="mnote" style="text-align:center;margin-top:12px">
+      🥕 드림 당근셀러 · 위탁 판매자 전용<br>저장 경로 shops/dream-karrot-only (매장 데이터와 분리)
+    </p>
+  </div>
+</div>
+
+<!-- ══════════════ 복사 시트 ══════════════ -->
+<div class="sheet" id="copySheet" role="dialog" aria-modal="true" aria-label="복사">
+  <div class="sheet-in">
+    <div class="sheet-head"><h3>복사할 글</h3><button type="button" class="mini" data-close="copySheet" aria-label="닫기">✕</button></div>
+    <p data-i18n-html="copyHelp">자동 복사가 막혔어요. 아래 글을 <b>길게 눌러 전체 선택 → 복사</b>한 뒤 붙여 주세요.</p>
+    <textarea id="copyText" readonly></textarea>
+    <div class="row">
+      <button type="button" class="go" id="copyAgain">한 번 더 복사</button>
+      <button type="button" class="no" data-close="copySheet">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ 사진 크게 보기 ══════════════ -->
+<div class="zoom" id="zoomBox" role="dialog" aria-modal="true" aria-label="사진 크게 보기">
+  <div class="zbar" id="zoomBar" hidden>
+    <button type="button" id="zoomPrev" aria-label="이전 사진">◀</button>
+    <span class="zc" id="zoomCnt">1 / 1</span>
+    <button type="button" id="zoomNext" aria-label="다음 사진">▶</button>
+  </div>
+  <img id="zoomImg" src="" alt="사진 크게 보기" />
+  <div class="zthumbs" id="zoomThumbs" hidden></div>
+  <div class="zacts" id="zoomActs"></div>
+  <p class="zhint" id="zoomHint" hidden>저장이 안 되면 사진을 길게 눌러 저장해 주세요</p>
+</div>
+
+<!-- 3번 탭 파일 입력 (사진 1~2장 · 날짜 달력) -->
+<input type="file" id="ksFile" accept="image/*" multiple hidden />
+<input type="date" id="ksDatePick" hidden aria-label="수거 날짜" />
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:20px;text-align:center">이 앱은 자바스크립트가 필요해요. 크롬에서 열어 주세요.</p></noscript>

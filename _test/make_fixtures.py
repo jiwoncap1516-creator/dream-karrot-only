@@ -48,5 +48,22 @@ def garments():
     print("fixtures:", sorted(p.name for p in FX.iterdir()))
 
 
+def garment_six():
+    """분할 테스트용 옷 사진 6장 (900x1200)"""
+    colors = [(70, 92, 130), (205, 184, 154), (60, 60, 60),
+              (160, 60, 60), (236, 236, 230), (80, 130, 90)]
+    for i, c in enumerate(colors):
+        im = Image.new("RGB", (900, 1200), (238, 232, 222))
+        d = ImageDraw.Draw(im)
+        d.rectangle([150, 160, 750, 1040], fill=c)
+        d.polygon([(150, 160), (750, 160), (640, 300), (260, 300)],
+                  fill=tuple(min(255, v + 22) for v in c))
+        d.line([(450, 300), (450, 1040)], fill=tuple(max(0, v - 30) for v in c), width=8)
+        d.rectangle([280, 90, 620, 150], fill=(250, 250, 250))
+        d.text((300, 108), "LABEL %d  SIZE L" % (i + 1), fill=(30, 30, 30))
+        im.save(FX / ("g%d.jpg" % (i + 1)), quality=88)
+
+
 if __name__ == "__main__":
-    garments()
+    garment_six()
+

@@ -63,7 +63,7 @@
     {
       "name": "상품 다운",
       "short_name": "상품 다운",
-      "url": "./?tab=download",
+      "url": "./?tab=share",
       "icons": [
         {
           "src": "./icon-192.png",
@@ -75,7 +75,7 @@
     {
       "name": "당근 출고",
       "short_name": "당근 출고",
-      "url": "./?tab=dispatch",
+      "url": "./?tab=kship",
       "icons": [
         {
           "src": "./icon-192.png",
