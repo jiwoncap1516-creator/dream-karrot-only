@@ -82,9 +82,10 @@
   var EXTRACT_ASK = '사진 2장을 순서 상관없이 보내. 두 장을 모두 보고(어느 쪽이 상품 사진이고 어느 쪽이 수거 정보인지는 네가 판단해서) 품번, 출고 날짜, 수거번호, 상품명, 판매 금액을 읽어서 JSON으로만 답해 줘.';
 
   var ks = {
-    /* sub: 'make'(📝 출고지시서 만들기) | 'list'(📋 출고지시서) | 'sales'(✅ 매출 — 지시서 화면 아래 링크로만 들어간다) */
+    /* sub: 'list'(📋 출고지시서 — 기본) | 'make'(📝 출고지시서 만들기) | 'sales'(✅ 매출 — 지시서 화면 아래 링크로만 들어간다)
+       v7 — 3번 탭에 들어가면 [📋 출고지시서]를 누르지 않아도 전체 지시서 목록(list)이 먼저 보인다 */
     form: { photos: [], no: '', kdate: '', kno: '', name: '', price: '', ai: 'idle', editingId: '' },
-    sub: 'make', dispatches: [], done: [], sales: ksDefaultSales(),
+    sub: 'list', dispatches: [], done: [], sales: ksDefaultSales(),
     sel: {}, undo: [], rangeFrom: '', rangeTo: '',
     loaded: false, synced: false, pushedAt: {}, dead: {}, seq: 0, pick: 0
   };
@@ -124,8 +125,9 @@
         if (raw.form && typeof raw.form === 'object') ks.form = Object.assign(ks.form, raw.form);
         if (!Array.isArray(ks.form.photos)) ks.form.photos = [];
         if (typeof ks.form.editingId !== 'string') ks.form.editingId = '';
+        /* v7 — 예전 버전이 sub:'make'로 저장해 둔 폰도 새로고침하면 바로 전체 지시서 목록으로 시작한다 */
         if (raw.sub === 'done' || raw.sub === 'sales') ks.sub = 'sales';
-        else if (raw.sub === 'list' || raw.sub === 'make') ks.sub = raw.sub;
+        else ks.sub = 'list';
         if (Array.isArray(raw.dispatches)) ks.dispatches = raw.dispatches.map(ksNormRec);
         if (Array.isArray(raw.done)) ks.done = raw.done.map(ksNormRec);
         if (raw.sales && typeof raw.sales === 'object') ks.sales = Object.assign(ksDefaultSales(), raw.sales);

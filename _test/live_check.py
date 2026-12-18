@@ -1,8 +1,8 @@
-"""🥕 드림 당근셀러 v6 — 라이브 URL 읽기 전용 검증 (390×844)
+"""🥕 드림 당근셀러 v7 — 라이브 URL 읽기 전용 검증 (390×844)
    · Firestore 쓰기 채널(/Write/channel)을 전부 막아 운영 데이터를 절대 건드리지 않는다.
    · 앱을 열기 전/후로 dispatches·done·items·share·sales·meta 를 REST 로 읽어 같은지 확인한다.
-   검증: 상단 집계(오늘 출고 · 전체 지시서 — 자기 지시서만, KST 오늘 MM/DD) · 날짜별 묶음(중복 0) · 📊 매출확인 ·
-        ✏️ 수정/🗑️ 삭제/↩️ 복구 버튼 · 기존 B006 호환 · 한·태·영 · sw v6
+   검증: v7 — 3번 탭 첫 화면 = 전체 출고지시서 목록(버튼 안 눌러도) · 상단 집계(오늘 출고 · 전체 지시서 — 자기 지시서만,
+        KST 오늘 MM/DD) · 날짜별 묶음(중복 0) · 📊 매출확인 · ✏️ 수정/🗑️ 삭제/↩️ 복구 버튼 · 기존 B006 호환 · 한·태·영 · sw v7
    실행: LD_LIBRARY_PATH=/workspace/.pwlibs/root/usr/lib/x86_64-linux-gnu \\
          python3 work/dream-karrot-only-pwa/_test/live_check.py
 """
@@ -154,7 +154,7 @@ def main():
         s, b = http(URL + f)
         chk("라이브 %s HTTP 200" % f, s == 200 and len(b) > 100, s)
     _, swb = http(URL + "sw.js")
-    chk("sw.js 캐시 버전 dream-karrot-only-v6", b"dream-karrot-only-v6" in swb)
+    chk("sw.js 캐시 버전 dream-karrot-only-v7", b"dream-karrot-only-v7" in swb)
     chk("라이브 index.html 에 자료 분리 문구 (shops/dream-karrot-only · dkonly_)",
         "shops/dream-karrot-only" in live_txt and "dkonly_" in live_txt and "seori-karrot" not in live_txt)
 
@@ -185,6 +185,16 @@ def main():
         pg.wait_for_function("window.__dk.ks.loaded === true", timeout=25000)
         pg.wait_for_timeout(800)
         n_disp = pg.evaluate("window.__dk.ks.dispatches.length")
+
+        # ── v7 — 3번 탭 첫 화면 = 전체 출고지시서 목록 ──────────────
+        sub0 = pg.evaluate("window.__dk.ks.sub")
+        chk("라이브 v7 — 3번 탭 첫 화면 = 📋 출고지시서 목록 (버튼 안 눌러도 전체 지시서 %d건이 바로 보임)" % n_disp,
+            sub0 == "list" and pg.evaluate("!!document.querySelector('#viewKship .dks-list')") and
+            (n_disp == 0 or pg.evaluate("!!document.querySelector('#viewKship .dks-card')")), sub0)
+        chk("라이브 v7 — 목록 칸이 켜져 있음 ([📋 출고지시서 (N건)] on · 만들기 칸 off)",
+            pg.evaluate("[...document.querySelectorAll('#viewKship .dks-t2')].map(b => b.classList.contains('on'))") == [False, True],
+            pg.evaluate("[...document.querySelectorAll('#viewKship .dks-t2')].map(b => b.classList.contains('on'))"))
+        pg.screenshot(path=str(SHOTS / "live_v7_00_first_list_ko.png"), full_page=True)
 
         # ── 상단 2칸 바 ─────────────────────────────────────────
         bar = pg.evaluate("""() => {

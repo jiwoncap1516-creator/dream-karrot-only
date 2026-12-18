@@ -1,4 +1,6 @@
-"""🥕 드림 당근셀러 v6 — 로컬 Playwright 검증 (390×844 · 320px · ko/th/en)
+"""🥕 드림 당근셀러 v7 — 로컬 Playwright 검증 (390×844 · 320px · ko/th/en)
+   v7 — 3번 탭 🚚 당근 출고에 들어가면 [📋 출고지시서]를 누르지 않아도 전체 지시서 목록(list)이 먼저 보인다
+        (기본값 sub='list' · 예전 폰 저장 sub:'make'도 새로고침하면 목록으로 시작 · 폼에 넣던 내용은 그대로)
    3번 탭 🚚 당근 출고 v4 개편 검증:
      · 상단 집계 카드 — 오늘 출고 N건 · OOO원 (KST 오늘 날짜 MM/DD 정규화 매칭) / 전체 지시서 N건 · OOO원 — 이 앱 자기 지시서만
      · 날짜별 묶음(MM/DD 표준 키 — 12/18·12-18·12월 18일·2026-12-18·1218 등이 한 그룹, 같은 날짜 그룹 중복 0건) · 날짜 헤더 건수·소계
@@ -303,7 +305,10 @@ def main():
         print("기존 라이브 지시서 수:", base)
         chk("라이브 기존 지시서 1건(B006)을 읽어 옴", base == 1, base)
         st = pg.evaluate(KS)
-        chk("3번 탭 첫 화면 = 📝 출고지시서 만들기 (사진 2장 폼)", st["sub"] == "make", st["sub"])
+        chk("v7 — 3번 탭 첫 화면 = 📋 출고지시서 목록 (버튼 안 눌러도 전체 지시서가 바로 보임)",
+            st["sub"] == "list" and pg.evaluate("!!document.querySelector('#viewKship .dks-list')") and
+            pg.evaluate("!!document.querySelector('#viewKship .dks-card')"),
+            (st["sub"], pg.evaluate("!!document.querySelector('#viewKship .dks-list')")))
         geo = pg.evaluate("""() => {
           const bar = document.querySelector('#viewKship .dks-tabs2');
           const btns = [...bar.querySelectorAll('button')];
@@ -317,14 +322,23 @@ def main():
             geo["labels"][0].replace(" ", "") == "📝출고지시서만들기" and geo["labels"][1].startswith("📋 출고지시서") and
             "건" in geo["labels"][1], geo["labels"])
         chk("2칸이 화면 폭을 반씩 나눠 씀 (각 150px 이상)", min(geo["w"]) >= 150 and abs(geo["w"][0] - geo["w"][1]) < 3, geo["w"])
-        chk("만들기 화면에서 만들기 칸이 켜져 있음", geo["active"] == [True, False], geo["active"])
+        chk("목록 화면에서 지시서 칸이 켜져 있음", geo["active"] == [False, True], geo["active"])
+        chk("쓰기 요청 차단 가드 작동 (운영 데이터 보호)", len(WRITE_BLOCKED) > 0, len(WRITE_BLOCKED))
+        pg.screenshot(path=str(SHOTS / "v7_01_list_first_ko.png"), full_page=True)
+        overflow(pg, "3탭 첫 진입 목록")
+
+        # ── 1a. [📝 출고지시서 만들기]를 누르면 사진 2장 폼 ──────────────
+        pg.click("#viewKship .dks-t2[data-v=make]")
+        pg.wait_for_selector("#ksNo")
+        pg.wait_for_timeout(250)
+        geo = pg.evaluate("""() => [...document.querySelectorAll('#viewKship .dks-tabs2 button')].map(b => b.classList.contains('on'))""")
+        chk("만들기 칸을 누르면 만들기 화면으로 바뀜 (만들기 칸 켜짐)", geo == [True, False], geo)
         chk("만들기 화면 — 사진 2칸('사진 1'·'사진 2' 순서 상관없음) + 수정칸 5개",
             pg.evaluate("[...document.querySelectorAll('#viewKship .dks-slot .lbl')].map(e=>e.textContent).join('|')") == "사진 1|사진 2" and
             "순서 상관없이" in pg.evaluate("document.querySelector('#viewKship .dks-hintline').innerText") and
             "올린 사진 2장이 모두" in pg.evaluate("document.querySelector('#viewKship .dks-dock .note').innerText") and
             pg.evaluate("!!document.querySelector('#ksNo') && !!document.querySelector('#ksKdate') && !!document.querySelector('#ksKno') && !!document.querySelector('#ksName') && !!document.querySelector('#ksPrice')"))
-        chk("쓰기 요청 차단 가드 작동 (운영 데이터 보호)", len(WRITE_BLOCKED) > 0, len(WRITE_BLOCKED))
-        pg.screenshot(path=str(SHOTS / "v6_01_make_ko.png"), full_page=True)
+        pg.screenshot(path=str(SHOTS / "v7_01b_make_ko.png"), full_page=True)
         overflow(pg, "3탭 만들기")
 
         # ── 1b. 상단 집계(자기 지시서만 · KST 오늘 MM/DD) + 📊 매출확인 버튼 ──
@@ -704,6 +718,36 @@ def main():
         chk("새로고침 뒤에도 지시서·사진 2장 그대로 (폰 저장)",
             pg.evaluate("window.__dk.ks.dispatches.filter(d => (d.img2||'').length > 2000).length") >= 2,
             pg.evaluate("window.__dk.ks.dispatches.map(d=>[d.no,(d.img||'').length,(d.img2||'').length])"))
+        chk("새로고침 뒤 3번 탭 첫 화면도 목록 (첫 진입과 같음)",
+            pg.evaluate("window.__dk.ks.sub") == "list" and
+            pg.evaluate("!!document.querySelector('#viewKship .dks-list')"),
+            pg.evaluate("window.__dk.ks.sub"))
+
+        # ── 10b. v7 — 예전 버전이 sub:'make'로 저장해 둔 폰도 바로 목록 ────────
+        old_form = pg.evaluate("""() => {
+          const o = JSON.parse(localStorage.getItem('dkonly_ks_v1') || '{}');
+          o.sub = 'make';
+          o.form = { photos: [], no: 'ZZ01', kdate: '12/24', kno: '당근 001동', name: '저장해 둔 이름', price: '9000', ai: 'idle', editingId: '' };
+          localStorage.setItem('dkonly_ks_v1', JSON.stringify(o));
+          return o.sub;
+        }""")
+        pg.reload(wait_until="domcontentloaded")
+        pg.wait_for_function("window.__dk && window.__dk.sync.mode === 'live'", timeout=40000)
+        pg.click(".tabs button[data-tab=kship]")
+        pg.wait_for_timeout(1200)
+        chk("v7 — 예전 폰 저장(sub:'make' · %s)으로 새로고침해도 3번 탭 첫 화면은 목록" % old_form,
+            pg.evaluate("window.__dk.ks.sub") == "list" and
+            pg.evaluate("!!document.querySelector('#viewKship .dks-list')") and
+            pg.evaluate("!!document.querySelector('#viewKship .dks-card')"),
+            pg.evaluate("window.__dk.ks.sub"))
+        pg.click("#viewKship .dks-t2[data-v=make]")
+        pg.wait_for_selector("#ksNo")
+        pg.wait_for_timeout(300)
+        chk("v7 — 폼에 넣던 내용은 그대로 남아 있음 (ZZ01 · 저장해 둔 이름)",
+            (pg.input_value("#ksNo"), pg.input_value("#ksName")) == ("ZZ01", "저장해 둔 이름"),
+            (pg.input_value("#ksNo"), pg.input_value("#ksName")))
+        pg.evaluate("() => { const o = JSON.parse(localStorage.getItem('dkonly_ks_v1') || '{}'); o.form = { photos: [], no: '', kdate: '', kno: '', name: '', price: '', ai: 'idle', editingId: '' }; o.sub = 'list'; localStorage.setItem('dkonly_ks_v1', JSON.stringify(o)); window.__dk.ks.form = { photos: [], no: '', kdate: '', kno: '', name: '', price: '', ai: 'idle', editingId: '' }; window.__dk.ks.sub = 'list'; window.__dk.renderKs(true); }")
+        pg.wait_for_timeout(300)
 
         # ── 11. 3개 언어 ────────────────────────────────────────────
         if pg.evaluate("window.__dk.ks.sub") != "list":
