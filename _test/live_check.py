@@ -189,8 +189,9 @@ def main():
         # ── v7 — 3번 탭 첫 화면 = 전체 출고지시서 목록 ──────────────
         sub0 = pg.evaluate("window.__dk.ks.sub")
         chk("라이브 v7 — 3번 탭 첫 화면 = 📋 출고지시서 목록 (버튼 안 눌러도 전체 지시서 %d건이 바로 보임)" % n_disp,
-            sub0 == "list" and pg.evaluate("!!document.querySelector('#viewKship .dks-list')") and
-            (n_disp == 0 or pg.evaluate("!!document.querySelector('#viewKship .dks-card')")), sub0)
+            sub0 == "list" and
+            (pg.evaluate("!!document.querySelector('#viewKship .dks-list') && !!document.querySelector('#viewKship .dks-card')") if n_disp
+             else pg.evaluate("!!document.querySelector('#viewKship .dks-emptybox')")), sub0)
         chk("라이브 v7 — 목록 칸이 켜져 있음 ([📋 출고지시서 (N건)] on · 만들기 칸 off)",
             pg.evaluate("[...document.querySelectorAll('#viewKship .dks-t2')].map(b => b.classList.contains('on'))") == [False, True],
             pg.evaluate("[...document.querySelectorAll('#viewKship .dks-t2')].map(b => b.classList.contains('on'))"))
