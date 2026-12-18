@@ -206,6 +206,10 @@
   .dks-all[aria-checked="true"] .bx{background:var(--o);border-color:var(--o);color:#fff}
   .dks-all[aria-checked="mixed"] .bx{color:var(--o-d);border-color:var(--o);background:var(--o-soft)}
   .dks-all[disabled]{opacity:.5}
+  /* 오늘만 체크 — 전체 선택 바로 옆, 같은 모양의 체크박스(자리만 조금 좁게) */
+  .dks-all.dks-seltoday{padding:0 10px}
+  .dks-all.dks-seltoday .bx{background:var(--input)}
+  .dks-all.dks-seltoday[aria-checked="true"] .bx{background:var(--o);border-color:var(--o);color:#fff}
   .dks-bk-cnt{margin-left:auto;font-size:12.5px;font-weight:900;color:var(--o-d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dks-bk-btns{display:grid;grid-template-columns:1.55fr 1fr;gap:6px;min-width:0}
   .dks-bk-done{height:54px;border:0;border-radius:14px;background:linear-gradient(155deg,#1FA152,#16803C);color:#fff;font-size:16px;font-weight:900;letter-spacing:-.3px;box-shadow:0 12px 22px -18px rgba(22,128,60,.95);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
@@ -341,6 +345,9 @@
   .dks-empty .sub{font-size:11.5px;font-weight:700;color:#4E8C63;line-height:1.45;white-space:pre-line}
   .dks-emptynote{text-align:center;font-size:11.5px;font-weight:700;color:var(--mut);padding:8px 0}
   @media (max-width:360px){
+    .dks-bk-top{gap:5px}
+    .dks-all.dks-seltoday{padding:0 6px;font-size:13px}
+    .dks-all.dks-seltoday .bx{width:20px;height:20px}
     .dks-t2{height:62px}
     .dks-t2 .tx{font-size:14px}
     .dks-stat{padding:8px 9px 9px}

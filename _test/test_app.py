@@ -550,21 +550,21 @@ def main():
             pg.locator("#viewKship .dks-card", has_text="당근 777동").evaluate("e => e.classList.contains('dks-sel')"))
         chk("✅ 출고완료 버튼 라벨 (1건)", "1건" in pg.evaluate("document.querySelector('#viewKship .dks-bk-done').textContent"),
             pg.evaluate("document.querySelector('#viewKship .dks-bk-done').textContent"))
-        pg.click("#viewKship .dks-all")
+        pg.click("#viewKship [data-dks=selall]")
         pg.wait_for_timeout(250)
         chk("전체 선택 → 3건 다 체크 · aria-checked true",
             pg.evaluate("Object.keys(window.__dk.ks.sel).length") == 3 and
-            pg.evaluate("document.querySelector('#viewKship .dks-all').getAttribute('aria-checked')") == "true" and
+            pg.evaluate("document.querySelector('#viewKship [data-dks=selall]').getAttribute('aria-checked')") == "true" and
             "3건" in pg.evaluate("document.querySelector('#viewKship .dks-bk-done').textContent"))
         pg.screenshot(path=str(SHOTS / "v5_03_list_selected_ko.png"), full_page=True)
-        pg.click("#viewKship .dks-all")
+        pg.click("#viewKship [data-dks=selall]")
         pg.wait_for_timeout(200)
         chk("전체 선택 다시 누르면 전체 해제", pg.evaluate("Object.keys(window.__dk.ks.sel).length") == 0)
 
         # ── 6. 일괄 출고완료 → 매출 합산 · ↩️ 복구 ───────────────────
         st0 = pg.evaluate(KS)
         expect_sum, expect_cnt = st0["sum"], st0["n"]
-        pg.click("#viewKship .dks-all")
+        pg.click("#viewKship [data-dks=selall]")
         pg.wait_for_timeout(150)
         pg.click("#viewKship .dks-bk-done")
         pg.wait_for_function("window.__dk.ks.dispatches.length === 0", timeout=10000)

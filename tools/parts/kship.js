@@ -5,7 +5,8 @@
      · 만들기 화면: ① 상품 사진 + ② 수거 정보 두 장을 올리면 AI가 품번 · 출고 날짜 · 수거번호 · 상품명 · 판매금액 5칸을 채운다
      · 지시서 목록: 날짜(MM/DD)별로 묶고(같은 날짜는 표준 키 하나로 합침 — 중복 그룹 금지) 날짜 헤더에 그 날 건수·소계
      · 지시서 카드(심플 · 큼직): 사진 2장(탭하면 크게 보기) + 수거번호(크게) + 출고 날짜 + 품번 · 상품명 · 판매금액 + [✏️ 수정] [🗑️ 삭제]
-     · 카드마다 개별 체크 → 상단 일괄 바의 [전체 선택] · [✅ 출고완료 (N건)] · [↩️ 복구]
+     · 카드마다 개별 체크 → 상단 일괄 바의 [전체 선택] · [오늘만 체크] · [✅ 출고완료 (N건)] · [↩️ 복구]
+       오늘만 체크 = 출고 날짜가 KST 오늘인 지시서만 체크/해제(다른 날짜 건은 건드리지 않는다)
        출고완료 = 체크한 지시서를 목록에서 일괄 빼고 완료 매출 이력(done)에 저장 · 복구 = 방금 출고완료/삭제한 건을 그대로 되돌림
      · 📊 매출확인(상단 작은 버튼): 출고완료 매출 이력을 날마다(건수·금액·사진·품명) 와 기간조회(시작일~종료일 총 건수·금액 총합)로 본다
      · 저장: localStorage 'dkonly_ks_v1' + Firestore shops/dream-karrot-only/{dispatches, done} · sales/main
@@ -375,6 +376,25 @@
     else ks.dispatches.forEach(function (r) { ks.sel[r.id] = true; });
     renderKs(true);
   }
+  /* 오늘만 체크 — 출고 날짜(kdate 정규화 MM/DD)가 KST 오늘인 지시서 id만 */
+  function ksTodayIds() {
+    var today = ksTodayKey();
+    return ks.dispatches.filter(function (r) { return ksDateKeyOf(r.kdate) === today; })
+      .map(function (r) { return r.id; });
+  }
+  function ksSelTodayStats() {
+    var ids = ksTodayIds(), on = 0;
+    ids.forEach(function (id) { if (ks.sel[id]) on++; });
+    return { n: ids.length, on: on, all: ids.length > 0 && on === ids.length, some: on > 0 };
+  }
+  /* 오늘 건이 하나도 없으면 아무것도 건드리지 않는다(다른 날짜 선택 보존) */
+  function ksSelToday() {
+    var t = ksSelTodayStats();
+    if (!t.n) return;
+    var ids = ksTodayIds();
+    ids.forEach(function (id) { if (t.all) delete ks.sel[id]; else ks.sel[id] = true; });
+    renderKs(true);
+  }
 
   /* ── 화면 HTML ── */
   function ksAiInfo() {
@@ -476,10 +496,15 @@
     var n = ks.dispatches.length, sel = ksSelCount(), all = ksSelAllOn();
     var aria = all ? 'true' : (sel ? 'mixed' : 'false');
     var mark = all ? '✓' : (sel ? '–' : '');
+    var td = ksSelTodayStats();
+    var tAria = td.all ? 'true' : (td.some ? 'mixed' : 'false');
+    var tMark = td.all ? '✓' : (td.some ? '–' : '');
     return '<div class="dks-bulk">' +
       '<div class="dks-bk-top">' +
         '<button type="button" class="dks-all" data-dks="selall" role="checkbox" aria-checked="' + aria + '"' + (n ? '' : ' disabled') + '>' +
           '<span class="bx" aria-hidden="true">' + mark + '</span><span>' + esc(T('전체 선택')) + '</span></button>' +
+        '<button type="button" class="dks-all dks-seltoday" data-dks="seltoday" role="checkbox" aria-checked="' + tAria + '"' + (td.n ? '' : ' disabled') + '>' +
+          '<span class="bx" aria-hidden="true">' + tMark + '</span><span>' + esc(T('오늘만 체크')) + '</span></button>' +
         '<span class="dks-bk-cnt">' + esc(T('선택 {n}건', { n: sel })) + '</span>' +
       '</div>' +
       '<div class="dks-bk-btns">' +
@@ -987,6 +1012,7 @@
         ks.sub = nv; ksSave(); renderKs(true); window.scrollTo({ top: 0, behavior: 'auto' }); return;
       }
       if (act === 'selall') { ksSelAll(); return; }
+      if (act === 'seltoday') { ksSelToday(); return; }
       if (act === 'ck') { ksSelToggle(id); return; }
       if (act === 'bulkdone') { ksBulkDone(); return; }
       if (act === 'undo') { ksUndo(); return; }
