@@ -260,13 +260,18 @@ def main():
             (pg.evaluate(SEL), exp_today))
         overflow(pg, "라이브 오늘만 체크(390)")
 
-        pg.click("#viewKship .dks-card[data-id=lv_m1] [data-dks=ck]")
+        pg.click("#viewKship [data-dks=seltoday]")          # 오늘 건 먼저 풀고
+        pg.wait_for_timeout(200)
+        pg.click("#viewKship .dks-card[data-id=lv_m1] [data-dks=ck]")   # 내일 건만 골라 둔 상태에서
         pg.wait_for_timeout(150)
         pg.click("#viewKship [data-dks=seltoday]")
         pg.wait_for_timeout(200)
+        sel1 = pg.evaluate(SEL)
         pg.click("#viewKship [data-dks=seltoday]")
         pg.wait_for_timeout(200)
-        chk("라이브 오늘만 체크 두 번 → 오늘 건만 풀리고 내일 건 선택은 보존",
+        chk("라이브 오늘만 체크 → 오늘 건 추가 + 내일 건 그대로",
+            sel1 == sorted(["lv_m1"] + exp_today), (sel1, exp_today))
+        chk("라이브 오늘만 체크 다시 → 오늘 건만 풀리고 내일 건 선택은 보존",
             pg.evaluate(SEL) == ["lv_m1"], (pg.evaluate(SEL), exp_today))
         pg.click("#viewKship .dks-card[data-id=lv_m1] [data-dks=ck]")
         pg.wait_for_timeout(150)
