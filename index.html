@@ -2892,7 +2892,9 @@
   var SYNC_FIELDS = ['no', 'collect', 'name', 'price', 'chest', 'len', 'size', 'note', 'desc', 'cuts', 'createdAt', 'updatedAt', 'thumb'];
   var sync = {
     mode: 'off', db: null, fs: null, uid: '', sig: {}, pushed: {}, lastAt: 0,
-    timer: null, pending: null, err: '', backfill: false
+    timer: null, pending: null, err: '', backfill: false,
+    /* v13 — 첫 원격 meta 스냅샷 확인 전에는 pushMeta 하지 않는다(새 폰 기본 품번이 원격 번호를 덮어쓰는 사고 방지) */
+    metaReady: false, metaPending: false, metaDirty: false, remoteNextNo: ''
   };
 
   function itemsCol() { return sync.fs.collection(sync.db, 'shops', SHOP, 'items'); }
@@ -2971,7 +2973,7 @@
       listenAll();
       listenShare();
       if (typeof ksListen === 'function') ksListen();
-      pushMeta();
+      /* v13 — 입장 직후 pushMeta()를 부르지 않는다. 첫 원격 meta 스냅샷을 받아 병합한 뒤에만 필요할 때 올린다 */
       setTimeout(backfillThumbs, 1200);
       if (state.tab === 'share') renderShare(true);
       if (state.tab === 'kship') renderKs(true);
@@ -2999,14 +3001,40 @@
       paintSync();
     });
     f.onSnapshot(metaDoc(), function (snap) {
-      if (!snap.exists()) return;
+      sync.metaReady = true;
+      if (!snap.exists()) {
+        /* 공용 저장소에 meta 문서가 아직 없을 때만 이 폰의 값으로 만든다 */
+        sync.metaPending = false;
+        saveMetaRaw();
+        pushMeta();
+        return;
+      }
       var m = snap.data() || {};
+      var rNo = String(m.nextNo || '');
+      var prevNo = meta.nextNo;
+      if (rNo) sync.remoteNextNo = rNo;
       var changed = false;
-      if (m.nextNo && m.nextNo !== meta.nextNo) { meta.nextNo = m.nextNo; changed = true; }
+      if (rNo && rNo !== meta.nextNo) {
+        if (sync.metaDirty && !isLowerNextNo(meta.nextNo, rNo)) {
+          /* 이 폰에서 방금 올린 번호가 원격보다 우선 — 아래에서 다시 올려 맞춘다 */
+          sync.metaPending = true;
+        } else {
+          meta.nextNo = rNo;
+          sync.metaDirty = false;
+          changed = true;
+        }
+      } else if (rNo && rNo === meta.nextNo) {
+        sync.metaDirty = false;
+      }
       if (typeof m.note === 'string' && m.note !== meta.note && m.uid !== sync.uid) { meta.note = m.note; changed = true; }
       if (changed) {
+        syncNextNoInput(prevNo);
         saveMetaRaw();
         try { paintHeadNo(); } catch (e) {}
+      }
+      if (sync.metaPending) {
+        sync.metaPending = false;
+        if (sync.metaDirty) pushMeta();
       }
     }, function () {});
   }
@@ -3079,11 +3107,47 @@
     });
   }
 
+  /* v13 — 품번 비교: 같은 접두사에서 숫자가 더 작은지 (다른 접두사면 비교하지 않음) */
+  function nextNoRank(no) {
+    var q = noParts(no);
+    return { p: String(q.p || '').toUpperCase(), n: q.digits ? q.n : -1, has: !!q.digits };
+  }
+  function isLowerNextNo(localNo, remoteNo) {
+    var a = nextNoRank(localNo), b = nextNoRank(remoteNo);
+    if (!b.has) return false;
+    if (!a.has) return true;
+    if (a.p !== b.p) return false;
+    return a.n < b.n;
+  }
+  function isDefaultStartNo(no) {
+    var a = nextNoRank(no);
+    return a.has && a.n === 1;      /* A001 · B001 · SR-001 같은 시작 번호 */
+  }
+  /* v13 — 원격 meta.nextNo 를 받은 뒤 아직 손대지 않은 품번 칸(빈 칸이거나 자동으로 채워졌던 예전 번호)을 새 번호로 맞춘다 */
+  function syncNextNoInput(prevNo) {
+    var inp = $('stNoInput');
+    if (!inp || editingId) return;
+    var v = String(inp.value || '').trim().toUpperCase();
+    if (v && v !== String(prevNo || '').trim().toUpperCase()) return;   /* 사용자가 적은 번호는 덮지 않는다 */
+    inp.value = meta.nextNo || 'A001';
+  }
   function pushMeta() {
     if (sync.mode !== 'live' || !sync.fs) return;
     try {
+      /* v13 — 첫 원격 meta 스냅샷이 확인되기 전에는 쓰지 않고, 확인 후에 올리도록 예약만 한다 */
+      if (!sync.metaReady) { sync.metaPending = true; return; }
+      var nextVal = String(meta.nextNo || '');
+      /* v13 — 시작 기본값이나 원격보다 작은 번호로 원격 meta.nextNo 를 덮어쓰지 않는다 */
+      if (sync.remoteNextNo && (isLowerNextNo(nextVal, sync.remoteNextNo) || (isDefaultStartNo(nextVal) && nextVal !== sync.remoteNextNo))) {
+        nextVal = sync.remoteNextNo;
+        if (meta.nextNo !== nextVal) {
+          meta.nextNo = nextVal;
+          saveMetaRaw();
+          try { paintHeadNo(); } catch (e) {}
+        }
+      }
       sync.fs.setDoc(metaDoc(), {
-        nextNo: meta.nextNo || '', note: meta.note || '', updatedAt: Date.now(), uid: sync.uid
+        nextNo: nextVal, note: meta.note || '', updatedAt: Date.now(), uid: sync.uid
       }, { merge: true }).catch(function () {});
     } catch (e) {}
   }
@@ -3165,6 +3229,7 @@
   }
   function saveMeta() {
     saveMetaRaw();
+    sync.metaDirty = true;
     pushMeta();
   }
 

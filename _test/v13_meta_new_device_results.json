@@ -1,0 +1,142 @@
+{
+  "passed": 21,
+  "failed": 0,
+  "results": [
+    {
+      "name": "T1 새 폰 첫 입장 — 원격 meta.nextNo B008 유지",
+      "passed": true,
+      "extra": {
+        "live": true,
+        "remote": "B008"
+      }
+    },
+    {
+      "name": "T1 새 폰 — 로컬 meta B008 로 동기화",
+      "passed": true,
+      "extra": "B008"
+    },
+    {
+      "name": "T1 새 폰 — 입장 직후 meta 쓰기 0건",
+      "passed": true,
+      "extra": []
+    },
+    {
+      "name": "T1 새 폰 — 품번 칸·상단 품번이 B008",
+      "passed": true,
+      "extra": {
+        "inp": "B008",
+        "head": "B008"
+      }
+    },
+    {
+      "name": "T1 새 폰 — 원격 상품 내려받기(2건)",
+      "passed": true,
+      "extra": 2
+    },
+    {
+      "name": "T2 기본값 B001·더 작은 B003 push 해도 원격 B008 유지",
+      "passed": true,
+      "extra": "B008"
+    },
+    {
+      "name": "T2 차단된 기본값/작은 번호 meta 쓰기 0건",
+      "passed": true,
+      "extra": []
+    },
+    {
+      "name": "T2 로컬 meta 도 B008 로 되돌아옴",
+      "passed": true,
+      "extra": "B008"
+    },
+    {
+      "name": "T3 정상 전진 B009 → 원격 반영",
+      "passed": true,
+      "extra": "B009"
+    },
+    {
+      "name": "T3 정상 전진 B012 → 원격 반영",
+      "passed": true,
+      "extra": "B012"
+    },
+    {
+      "name": "T4 다른 폰의 원격 meta B013 를 따라옴",
+      "passed": true,
+      "extra": "B013"
+    },
+    {
+      "name": "T4 품번 칸도 B013 로 갱신",
+      "passed": true,
+      "extra": "B013"
+    },
+    {
+      "name": "T1~T4 콘솔·페이지 오류 0건",
+      "passed": true,
+      "extra": []
+    },
+    {
+      "name": "T1b 로컬 B001 만 있는 폰 — 원격 B008 유지",
+      "passed": true,
+      "extra": {
+        "remote": "B008",
+        "adopted": true
+      }
+    },
+    {
+      "name": "T1b 품번 칸 B008",
+      "passed": true,
+      "extra": "B008"
+    },
+    {
+      "name": "T5 스냅샷 전 metaReady=false · pushMeta 쓰기 0건",
+      "passed": true,
+      "extra": {
+        "live": true,
+        "pre": {
+          "ready": false,
+          "mode": "live"
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "T5 스냅샷 전 로컬 B009 저장 — B008 로 덮이지 않고 원격 B009",
+      "passed": true,
+      "extra": {
+        "remote": "B009",
+        "local": "B009",
+        "conv": true
+      }
+    },
+    {
+      "name": "T5b 스냅샷 전 B002 저장이어도 원격 B008 유지·로컬 B008 로 회복",
+      "passed": true,
+      "extra": {
+        "remote": "B008",
+        "local": "B008"
+      }
+    },
+    {
+      "name": "T5b B008 보다 낮춘 meta 쓰기 0건",
+      "passed": true,
+      "extra": []
+    },
+    {
+      "name": "T6 원격 meta 가 없으면 이 폰 값으로 문서 생성(A001)",
+      "passed": true,
+      "extra": {
+        "nextNo": "A001",
+        "note": "빈티지 특성상 미세 사용감 있을 수 있습니다",
+        "updatedAt": 1797724250039,
+        "uid": "ujs8ak9"
+      }
+    },
+    {
+      "name": "전체 콘솔·페이지 오류 0건",
+      "passed": true,
+      "extra": []
+    }
+  ],
+  "source": "/workspace/work/dream-karrot-only-pwa/index.html",
+  "firestore": "mock-local",
+  "data": "synthetic"
+}

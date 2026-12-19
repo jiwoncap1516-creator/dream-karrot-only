@@ -12,6 +12,15 @@
 
 ---
 
+## v13 (2026-12-20) — 새 폰 첫 입장 때 원격 meta.nextNo 덮어쓰기 수정
+
+새 기기(빈 localStorage)에서 처음 입장하면 첫 원격 `meta` 스냅샷을 받기 전에 `pushMeta()`가 실행돼 공용 저장소의 `meta.nextNo`(예: `B008`)를 이 폰의 기본값으로 덮어쓰던 버그를 고쳤습니다. 첫 원격 meta 스냅샷이 확인되기 전에는 `pushMeta()`가 쓰지 않고, 시작 기본값이나 원격보다 작은 번호로는 덮어쓰지 않습니다. 원격 번호를 받으면 자동으로 채워져 있던 1번 탭 품번 칸도 새 번호로 맞춥니다.
+
+- `sw.js` 캐시 `dream-karrot-only-v13`.
+- 검사: `python _test/test_v13_meta_new_device.py` (로컬 모사 Firestore, 운영 요청 0건, 21/21 통과. 수정 전 v12 소스에서는 `B008`→`A001`로 덮어쓰는 것을 재현).
+
+---
+
 ## v12 (2026-12-19) — ✂️ 분할 엔진 '디테일 2컷 / 상하 2컷' 라운드 카드 콜라주
 
 지원님이 승인한 시안(`work/_karrot_split_preview/preview_1_collage_modal.png` · `preview_2_before_after_grid.png` · `README.md`)대로 1번 탭 분할 엔진을 **서로 다른 부위 2컷 라운드 카드 콜라주**로 개편했습니다. `드림 당근·번장 v43`과 같은 v37 9컷 구성·같은 시안 수치를 씁니다(번장/피클 요소 없음).
