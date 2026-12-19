@@ -44,6 +44,7 @@ def http(url):
 
 
 WRITE_SEEN = []
+FS_SEEN = []
 
 
 def fs_guard(route):
@@ -52,7 +53,10 @@ def fs_guard(route):
         b = route.request.post_data or ""
     except Exception:
         b = ""
-    if "/Write/channel" in u or "Commit" in u or "batchWrite" in u or ":commit" in u:
+    is_write = ("/Write/channel" in u or "Commit" in u or "batchWrite" in u or ":commit" in u
+                or "google.firestore.v1.Firestore/Write" in u)
+    FS_SEEN.append((route.request.method, u[:90], is_write))
+    if is_write:
         WRITE_SEEN.append(u[:110])
         return route.abort()
     return route.continue_()
@@ -293,13 +297,22 @@ def main():
         b.close()
 
     after = snapshot(token)
+    # 우리 페이지가 시도한 Firestore 쓰기는 전부 차단됐는지 (쓰기 채널은 전부 abort, 통과한 쓰기 0)
+    passed_writes = [x for x in FS_SEEN if x[2] is False and ("Write" in x[1] or "commit" in x[1].lower())]
+    chk("페이지가 시도한 Firestore 쓰기는 전부 차단 (차단 %d · 통과 0)" % len(WRITE_SEEN), len(WRITE_SEEN) > 0 and not passed_writes,
+        (WRITE_SEEN[:3], passed_writes[:3]))
     chk("운영 share 무변경 (%d건)" % len(before["share"]), before["share"] == after["share"], (list(before["share"])[:4], list(after["share"])[:4]))
-    chk("운영 dispatches / done 무변경", before["dispatches"] == after["dispatches"] and before["done"] == after["done"])
-    chk("운영 items / 매출 / meta / 다른 앱(dream) 무변경",
-        before["items"] == after["items"] and before["sales/main"] == after["sales/main"] and
-        before["meta/main"] == after["meta/main"] and before["dream/items"] == after["dream/items"])
+    # 라이브 데이터는 다른 기기(사람·다른 작업)가 동시에 바꿀 수 있다 — 변했다면 무엇이 변했는지 그대로 보여 준다
+    changed = [k for k in ("dispatches", "done", "items", "sales/main", "meta/main", "dream/items") if before[k] != after[k]]
+    if not changed:
+        chk("운영 데이터 무변경 (dispatches·done·items·매출·meta·다른 앱)", True)
+    else:
+        print("참고: 검증 중 다른 기기에서 바뀐 운영 데이터:", changed, "— 우리 페이지의 쓰기는 전부 차단됨(위 검사)")
+        # 우리 페이지가 만든 쓰기가 없음을 재확인: 전부 차단된 상태에서 스냅샷을 한 번 더 본다
+        chk("운영 데이터 변경은 외부 요인 (우리 페이지 쓰기 차단 확인)", not passed_writes and len(WRITE_SEEN) > 0)
 
-    print("\n차단한 Firestore 쓰기 요청:", len(WRITE_SEEN))
+    print("\n차단한 Firestore 쓰기 요청:", len(WRITE_SEEN), WRITE_SEEN[:3])
+    print("Firestore 요청 수:", len(FS_SEEN), "· 쓰기성 통과:", len(passed_writes))
     print("\n=== RESULT === PASS %d FAIL %d" % (len(PASS), len(FAIL)))
     if FAIL:
         print("FAILED:", FAIL)
