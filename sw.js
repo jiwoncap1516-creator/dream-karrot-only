@@ -4,7 +4,8 @@
    · 그 밖의 정적 파일: 캐시 우선 → 없으면 네트워크(받으면 캐시에 저장)
    사진·상품 데이터는 폰(localStorage)과 새 저장소 경로(shops/dream-karrot-only)에 있다.
    바깥 오리진(Firebase·OpenAI) 요청은 이 워커가 건드리지 않는다. */
-const CACHE = 'dream-karrot-only-v10';   /* v10: 🔍 렌즈 403 해결 — 구글 렌즈 업로드를 Origin: null 인 sandbox iframe 안에서 새 탭으로 보낸다(구글 303 → google.com/search?…&udm=26)
+const CACHE = 'dream-karrot-only-v11';   /* v11: 1번 탭 '연속 카메라' — 풀스크린 getUserMedia 카메라로 여러 장 연속 촬영(최대 6장 · 썸네일 ✕ 삭제 · 🔄 전/후면 · ⚡ 토치) → 완료 시 addFiles() 일괄 추가 · 📷 기본 카메라 1장 보조 버튼 유지
+   v10: 🔍 렌즈 403 해결 — 구글 렌즈 업로드를 Origin: null 인 sandbox iframe 안에서 새 탭으로 보낸다(구글 303 → google.com/search?…&udm=26)
    v9: 2번 탭(업로드·공유) 최신 카드 — 한 줄 고정 툴바(전체선택·상품명 검색·삭제) · 오늘 올린 것 모두 선택 · 8/9컷 격자(드래그 순서 변경·눌러서 삭제) · +사진 추가 · 🤖 AI 재분석 · ✨ AI 모델샷(자동·남·여·키즈) · 상품명 옆 🔍 렌즈(1·메인 사진으로 구글 렌즈 검색) · 가단·총장·사이즈·가격 4칸 한 줄(가격 크게) · ⬇️ 전체 저장 · 📤 카톡 공유 (한·태·영)
    v8: 3번 탭 [오늘만 체크] — 출고 날짜가 오늘인 지시서만 체크/해제 */
 const ASSETS = [

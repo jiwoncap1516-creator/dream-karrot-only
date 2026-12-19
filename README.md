@@ -12,6 +12,28 @@
 
 ---
 
+## v11 (2026-12-19) — 📸 1번 탭 '연속 카메라'
+
+승인 시안(`work/_karrot_cam_preview/preview_1_tab1_cam_btn.png` · `preview_2_continuous_cam_modal.png`) 대로 **1번 탭 '① 사진'**에 연속 카메라를 붙였습니다(음성 입력은 이 앱에 없으므로 제외).
+
+- **📸 연속 카메라 / 여러 장 바로 찍기** 버튼(기존 `카메라로 찍기` 자리 · 주황 강조 · 높이 98px) + 옆에 `🖼️ 앨범에서 여러 장` 유지
+- 그 아래 점선 보조 버튼 **`📷 기본 카메라로 한 장만 찍기`** — 기존 `#stCam`(`capture="environment"`) 연결 그대로
+- **풀스크린 연속 촬영 카메라 모달** (`#camModal`, `getUserMedia` · `facingMode: { ideal: activeFacing }` · 1920×1920 · `audio:false`)
+  · 상단 `✕ 닫기` · `● 연속 촬영 · N장` 배지 · `⚡ 자동`(지원 기기 `torch` 토글 · 켜면 `⚡ 켬`)
+  · 중앙 `<video>` 실시간 미리보기 + 은은한 가이드 프레임(모서리 브래킷 · 3분할 · `옷 전체가 프레임 안에 들어오게 맞춰 주세요`)
+  · 하단 `찍은 사진 N장` · `최대 N장`(남은 자리 = `MAX_PHOTOS` 6 − 이미 올린 사진 수) · 찍은 사진 썸네일(각 `✕` 삭제 · 1 정면 / 2 뒷면 / 3+ 디테일) · `🔄 전환`(전/후면 · 후면은 좌우 반전) · 큰 원형 셔터(깜빡임 피드백 + `<canvas>` JPEG 0.92 캡처) · 오른쪽 초록 `✅ 완료 (N장)`
+  · `✅ 완료` → 모달 닫고 스트림 트랙 전부 `stop()` → 찍은 사진을 `File[]` 로 묶어 기존 `addFiles(files)` 에 넘겨 1번 탭에 일괄 추가(자동 분할까지 그대로) · `✕ 닫기`·뒤로가기·탭 이동·`pagehide` 시 트랙 정리
+  · 카메라 권한 거부·미지원 브라우저는 안내 토스트 후 기존 기본 카메라(`#stCam.click()`)로 안전 폴백
+- 한·태·영 번역 키 27개 추가(DICT 1113/1113) · 390×844·320px 가로 넘침/글자 잘림/겹침 0건 · 번장/피클 금지 문구 0건
+- `sw.js` 캐시 `dream-karrot-only-v11`.
+- 검증:
+```bash
+LD_LIBRARY_PATH=/workspace/.pwlibs/root/usr/lib/x86_64-linux-gnu python3 work/dream-karrot-only-pwa/_test/test_v11_continuous_cam.py  # 로컬 135/135 (getUserMedia 모사)
+LD_LIBRARY_PATH=/workspace/.pwlibs/root/usr/lib/x86_64-linux-gnu python3 work/dream-karrot-only-pwa/_test/live_v11_readonly.py        # 라이브 읽기 전용
+```
+
+---
+
 ## v10 (2026-12-19) — 🔍 렌즈 403 해결 (sandbox iframe · Origin: null)
 
 v9의 2번 탭 `🔍 렌즈` 버튼이 실제 브라우저에서 `https://lens.google.com/v3/upload` **HTTP 403 (Forbidden)** 으로 막히던 문제를 고쳤습니다.
