@@ -5,3 +5,5 @@ __pycache__/
 *.pyc
 
 _test/v9_result.json
+_test/v10_result.json
+_test/v10_lens_e2e_real_result.json

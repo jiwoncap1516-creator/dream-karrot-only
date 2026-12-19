@@ -12,6 +12,22 @@
 
 ---
 
+## v10 (2026-12-19) — 🔍 렌즈 403 해결 (sandbox iframe · Origin: null)
+
+v9의 2번 탭 `🔍 렌즈` 버튼이 실제 브라우저에서 `https://lens.google.com/v3/upload` **HTTP 403 (Forbidden)** 으로 막히던 문제를 고쳤습니다.
+
+- 원인: 페이지(`https://jiwoncap1516-creator.github.io`)에서 form 을 바로 POST 하면 브라우저가 `Origin: https://jiwoncap1516-creator.github.io` 를 붙이고, 구글 렌즈 업로드가 그 Origin 을 403 으로 거절합니다. Origin 이 없거나 `null` 이면 303 → `https://www.google.com/search?vsrid=…&udm=26` 으로 넘어갑니다.
+- 해결: `allow-same-origin` 없이 sandbox 된 `srcdoc` iframe(`sandbox="allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox"`, `referrerpolicy="no-referrer"`) 안에서 form 을 POST 합니다. opaque origin 이라 브라우저가 `Origin: null` 로 보내고 Referer 도 없습니다 → 구글 303 → 새 탭(sandbox 밖)이 렌즈 결과 URL(`google.com/search?...&udm=26`)을 엽니다. 사진 data URL 은 `postMessage` 로만 iframe 에 넘기고, 업로드가 끝나면 iframe 을 치웁니다. 공개 https 주소 사진은 그대로 `lens.google.com/uploadbyurl?url=…`.
+- sw.js 캐시 `dream-karrot-only-v10`.
+- 검증:
+```bash
+LD_LIBRARY_PATH=/workspace/.pwlibs/root/usr/lib/x86_64-linux-gnu python3 work/dream-karrot-only-pwa/_test/test_v10_lens_origin_null.py  # 로컬 91/91
+LD_LIBRARY_PATH=/workspace/.pwlibs/root/usr/lib/x86_64-linux-gnu python3 work/dream-karrot-only-pwa/_test/lens_e2e_real_v10.py         # 실제 구글 8/8
+LD_LIBRARY_PATH=/workspace/.pwlibs/root/usr/lib/x86_64-linux-gnu python3 work/dream-karrot-only-pwa/_test/live_v10_readonly.py     # 라이브 읽기 전용
+```
+
+---
+
 ## v9 (2026-12-19) — 2번 탭(업로드·공유) 최신화 + 🔍 렌즈 + 4칸 가격
 
 승인 시안 `work/_karrot_lens_preview/preview_seller_tab2_lens_4col.png` 대로 **2번 탭만** `work/dream-karrot-pwa` v37~v40 카드 구조로 최신화했습니다(1·3번 탭과 `meta.nextNo` 셀러 품번 `B` 체계는 그대로).

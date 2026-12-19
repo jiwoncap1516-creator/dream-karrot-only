@@ -5393,58 +5393,60 @@
     return f;
   }
 
-  /* ══════════════ v40 — 🔍 렌즈: 그 카드의 1 · 메인(정면) 사진으로 구글 렌즈 시세 검색을 새 탭에 연다 ══════════════
+  /* ══════════════ v41 — 🔍 렌즈 (403 해결): sandbox iframe(Origin: null)에서 새 탭으로 업로드 ══════════════
      · 사진이 https:// 공개 주소면 lens.google.com/uploadbyurl?url=... 를 바로 연다.
      · 이 앱 사진은 공용 저장소(Firestore)에 data:image/... 로만 있고, Firebase Storage 버킷은 없다(목록 404).
-       바깥에서 읽을 수 있는 https 주소가 없으니 구글 렌즈 업로드(lens.google.com/v3/upload)로
-       사진 파일(그 컷의 JPEG)을 새 탭에 그대로 보낸다 → 구글 303 리다이렉트로 렌즈 결과가 열린다.
+       바깥에서 읽을 수 있는 https 주소가 없으니 구글 렌즈 업로드(lens.google.com/v3/upload)로 보낸다.
+     · v40 은 이 페이지(github.io)에서 form 을 바로 POST 했다 → 브라우저가 Origin: https://…github.io 를 붙여
+       구글이 403 Forbidden 으로 막았다. allow-same-origin 없는 sandbox iframe(srcdoc)은 opaque origin 이라
+       브라우저가 Origin: null 로 보내고(구글 303 → google.com/search?…&udm=26), referrerpolicy=no-referrer 로
+       Referer 도 보내지 않는다. allow-popups-to-escape-sandbox 로 새 탭은 sandbox 밖에서 열린다.
        (제3의 이미지 호스팅을 거치지 않아 사진은 구글에만 간다) */
   function lensHl() { return curLang === 'th' ? 'th' : (curLang === 'en' ? 'en' : 'ko'); }
+  var LENS_SANDBOX_SRCDOC = '<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"></head><body>'
+    + '<form id="f" method="POST" enctype="multipart/form-data" accept-charset="utf-8" referrerpolicy="no-referrer"></form>'
+    + '<script>window.addEventListener("message",function(e){var d=e.data||{};if(!d||d.__lensUpload!==1||!d.src)return;'
+    + 'try{var m=/^data:([^;,]+)?(;base64)?,([\\s\\S]*)$/i.exec(d.src);if(!m)throw new Error("no data");'
+    + 'var mime=m[1]||"image/jpeg";var b64=!!m[2];var txt=b64?m[3].replace(/\\s+/g,""):decodeURIComponent(m[3]);'
+    + 'var bin=b64?atob(txt):txt;var bytes=new Uint8Array(bin.length);'
+    + 'for(var i=0;i<bin.length;i++)bytes[i]=b64?bin.charCodeAt(i):(bin.charCodeAt(i)&255);'
+    + 'var ext=mime.indexOf("png")>=0?"png":(mime.indexOf("webp")>=0?"webp":(mime.indexOf("gif")>=0?"gif":"jpg"));'
+    + 'var file=new File([bytes],"main."+ext,{type:mime});var dt=new DataTransfer();dt.items.add(file);'
+    + 'var inp=document.createElement("input");inp.type="file";inp.name="encoded_image";inp.files=dt.files;'
+    + 'var f=document.getElementById("f");f.appendChild(inp);f.action=d.action;f.target="_blank";f.submit();'
+    + 'parent.postMessage({__lensUploadDone:1},"*");}catch(err){parent.postMessage({__lensUploadErr:String(err&&err.message||err)},"*");}});<\/script></body></html>';
+  function lensOnMsg(ev) {
+    var d = ev && ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.__lensUploadDone) { window.removeEventListener('message', lensOnMsg); return; }
+    if (d.__lensUploadErr) { window.removeEventListener('message', lensOnMsg); toast('렌즈를 열지 못했어요 · 다시 눌러 주세요'); }
+  }
+  /* data: 사진 → sandbox iframe(Origin: null) 안에서 form POST → 새 탭.
+     iframe 은 srcdoc 로 만들고 사진 data URL 을 postMessage 로 넘긴다(주소창·DOM 에 안 남음). */
   function shareLensOpen(src) {
     var s = String(src || '');
     if (/^https?:\/\//i.test(s)) {
       window.open('https://lens.google.com/uploadbyurl?url=' + encodeURIComponent(s) + '&hl=' + lensHl(), '_blank', 'noopener');
       return true;
     }
-    var m = /^data:([^;,]+)?(;base64)?,([\s\S]*)$/i.exec(s);
-    if (!m) return false;
-    var mime = m[1] || 'image/jpeg';
-    var bytes;
+    if (!/^data:([^;,]+)?(;base64)?,/i.test(s)) return false;
+    var fr;
     try {
-      if (m[2]) {
-        var bin = atob(m[3].replace(/\s+/g, ''));
-        bytes = new Uint8Array(bin.length);
-        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      } else {
-        bytes = new TextEncoder().encode(decodeURIComponent(m[3]));
-      }
-    } catch (e) { return false; }
-    if (!bytes || !bytes.length) return false;
-    var ext = mime.indexOf('png') >= 0 ? 'png' : (mime.indexOf('webp') >= 0 ? 'webp' : (mime.indexOf('gif') >= 0 ? 'gif' : 'jpg'));
-    var file;
-    try { file = new File([bytes], 'main.' + ext, { type: mime }); }
-    catch (e1) { file = new Blob([bytes], { type: mime }); try { file.name = 'main.' + ext; } catch (e2) {} }
-    var inp;
-    try {
-      inp = document.createElement('input');
-      inp.type = 'file';
-      inp.name = 'encoded_image';
-      var dt = new DataTransfer();
-      dt.items.add(file);
-      inp.files = dt.files;
-    } catch (e3) { return false; }
-    if (!inp.files || !inp.files.length) return false;
-    var form = document.createElement('form');
-    form.method = 'POST';
-    form.enctype = 'multipart/form-data';
-    form.action = 'https://lens.google.com/v3/upload?stcs=' + Date.now() + '&hl=' + lensHl();
-    form.target = '_blank';
-    form.style.display = 'none';
-    form.setAttribute('aria-hidden', 'true');
-    form.appendChild(inp);
-    document.body.appendChild(form);
-    try { form.submit(); } catch (e4) { try { form.parentNode.removeChild(form); } catch (e5) {} return false; }
-    setTimeout(function () { try { if (form.parentNode) form.parentNode.removeChild(form); } catch (e6) {} }, 3000);
+      fr = document.createElement('iframe');
+      fr.setAttribute('sandbox', 'allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox');
+      fr.setAttribute('aria-hidden', 'true');
+      fr.setAttribute('tabindex', '-1');
+      fr.style.display = 'none';
+      fr.srcdoc = LENS_SANDBOX_SRCDOC;
+      fr.addEventListener('load', function () {
+        try {
+          fr.contentWindow.postMessage({ __lensUpload: 1, src: s, action: 'https://lens.google.com/v3/upload?stcs=' + Date.now() + '&hl=' + lensHl() }, '*');
+        } catch (e1) {}
+      });
+      window.addEventListener('message', lensOnMsg);
+      document.body.appendChild(fr);
+    } catch (e2) { return false; }
+    setTimeout(function () { try { if (fr.parentNode) fr.parentNode.removeChild(fr); } catch (e3) {} }, 30000);
     return true;
   }
   /* 🔍 렌즈 버튼 — 그 카드의 보이는 1번(메인) 컷. 사진을 아직 안 받아 왔으면 받아서 연다 */
