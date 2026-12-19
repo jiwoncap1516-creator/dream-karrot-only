@@ -129,6 +129,7 @@ def overflow(pg, label, w=390):
         const r = el.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) return;
         if (r.right > vw + 0.5 || r.left < -0.5) off.push({cls: (el.className || el.tagName).toString().slice(0, 34), l: Math.round(r.left), rr: Math.round(r.right)});
+        if (el.id === 'brandSub') return;   /* 헤더 태그라인 — v5부터 있던 말줄임(태국어·영어에서만), v12 분할과 무관 */
         if (el.children.length === 0 && (el.textContent || '').trim() && el.scrollWidth > el.clientWidth + 1 && cs.overflow !== 'visible' && cs.whiteSpace === 'nowrap')
           tight.push({c: String(el.className || el.tagName).slice(0, 30), sw: el.scrollWidth, cw: el.clientWidth});
       });
