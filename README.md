@@ -12,6 +12,29 @@
 
 ---
 
+## v9 (2026-12-19) — 2번 탭(업로드·공유) 최신화 + 🔍 렌즈 + 4칸 가격
+
+승인 시안 `work/_karrot_lens_preview/preview_seller_tab2_lens_4col.png` 대로 **2번 탭만** `work/dream-karrot-pwa` v37~v40 카드 구조로 최신화했습니다(1·3번 탭과 `meta.nextNo` 셀러 품번 `B` 체계는 그대로).
+
+- 하단 탭 이름: `찍기·분할` · `업로드·공유` · `당근 출고` (3개 유지 · 매장 `shops/dream`·번개장터·피클 요소 없음)
+- **상단 고정 1줄 툴바**(헤더 바로 아래 sticky): `☑️ 전체선택` · `🔍 상품명 검색` · `🗑 삭제` · `☑️ 오늘 올린 것 모두 선택` · 필터 `미업로드 / 업로드 완료 / 전체` · 선택 시 일괄 바(`✅ 업로드 완료` · `🗑 삭제`)
+- **8컷/9컷 격자**: `1 · 메인`(2×2 · 품번 스탬프) + 2~7컷 + `마지막 컷`(전폭) · 핸들 **드래그로 순서 변경** · 컷을 누르면 크게 보기 → **`🗑️ 이 사진 삭제`** · `+ 사진 추가`
+- **상품명 줄 오른쪽 `🔍 렌즈` 버튼** — 그 카드의 `1 · 메인` 정면 사진으로 구글 렌즈 검색을 새 탭에 연다
+  · 사진이 공개 `https://` 주소면 `https://lens.google.com/uploadbyurl?url=...` 를 열고,
+    이 앱 사진은 Firestore에 `data:image/...` 로만 있어서(공개 URL 없음) 구글 렌즈 업로드(`https://lens.google.com/v3/upload`, POST multipart `encoded_image`)로 사진 파일을 새 탭에 그대로 보낸다(제3의 이미지 호스팅을 거치지 않음)
+- **`가단 · 총장 · 사이즈 · 가격` 4칸 한 줄** — 가격 칸은 넓고 크게(약 1.68배·높이 46px·숫자 17px·주황 테두리), 기존 하단 가격 줄 삭제 · 입력 즉시 자동 저장(300ms · 알트탭/숨김 시 즉시 전송 · 이 폰 임시저장 `dkonly_share_draft_v1`)
+- `내용 AI` · `🤖 AI 재분석` · `✨ AI 모델샷`(자동(옷분위기)·남·여·키즈 → `+ 메인에 추가`) · 카드 맨 아래 `⬇️ 전체 저장` · `📤 카톡 공유`
+- 한·영·태 번역(DICT) 미번역 0건 · 390×844·320px 가로 넘침/글자 잘림/겹침 0건 · 번장/피클 금지 문구 0건
+- ⚠️ v9 는 `index.html` 을 직접 고쳤습니다 — `tools/build_from_v29.py` 는 v29 스냅샷 기준이라 다시 돌리면 v9 2번 탭이 되돌아갑니다.
+
+검증:
+```bash
+LD_LIBRARY_PATH=/workspace/.pwlibs/root/usr/lib/x86_64-linux-gnu python3 work/dream-karrot-only-pwa/_test/test_v9_tab2_lens.py   # 로컬 목 — 89개
+LD_LIBRARY_PATH=/workspace/.pwlibs/root/usr/lib/x86_64-linux-gnu python3 work/dream-karrot-only-pwa/_test/live_v9_tab2_readonly.py # 라이브 읽기 전용
+```
+
+---
+
 ## 3탭 흐름
 
 | 탭 | 이름 | 하는 일 |

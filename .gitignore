@@ -3,3 +3,5 @@ _test/shots/
 _test/smoke1.png
 __pycache__/
 *.pyc
+
+_test/v9_result.json
