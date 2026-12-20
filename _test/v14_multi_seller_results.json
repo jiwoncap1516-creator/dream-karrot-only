@@ -1,0 +1,449 @@
+{
+  "passed": 106,
+  "failed": 0,
+  "results": [
+    {
+      "name": "A1 로그인 화면 표시(body.auth-lock)",
+      "passed": true,
+      "extra": "auth-lock"
+    },
+    {
+      "name": "A1 앱 헤더·하단탭 숨김(로그인 화면)",
+      "passed": true,
+      "extra": "('none', 'none')"
+    },
+    {
+      "name": "A2 시안 문구 — 드림 당근셀러 · 위탁 판매자 전용 · 🔒 셀러 전용 · 내 장부 열기",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "A2 안내 — 사장님이 알려준 이름과 비밀번호 · ① 셀러 이름 또는 ID · ② 전용 비밀번호 4~8자리 · 열기",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "A2 보안 안내 — 부여받은 본인 비밀번호로 내 장부만 · 다른 셀러의 장부는 보이지 않아요",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "A3 비번 칸 — type=password · maxlength=8 · inputmode=numeric · placeholder 비밀번호 4~8자리",
+      "passed": true,
+      "extra": "{'type': 'password', 'max': '8', 'im': 'numeric', 'ph': '비밀번호 4~8자리'}"
+    },
+    {
+      "name": "A4 로그인 화면에 사장님 PIN·타 셀러·기본 비번 미노출(3535/4545/김민태/7788/전환)",
+      "passed": true,
+      "extra": "[]"
+    },
+    {
+      "name": "A5 입장 전 Firestore 쓰기 0 · 요청 0(로그인 전에는 연결 안 함)",
+      "passed": true,
+      "extra": "(0, 0)"
+    },
+    {
+      "name": "A5 로그인 화면 높이 844에 정확히 맞음",
+      "passed": true,
+      "extra": "844"
+    },
+    {
+      "name": "A8 눈 아이콘 — 비밀번호 보기/숨기기 토글",
+      "passed": true,
+      "extra": "('text', 'password')"
+    },
+    {
+      "name": "A9 3자리 비번 거부 — 숫자 4~8자리 안내 · 요청 0",
+      "passed": true,
+      "extra": "전용 비밀번호는 숫자 4~8자리로 입력해 주세요"
+    },
+    {
+      "name": "A10 없는 이름 + 4545 거부 — 일반 오류만 · 김민태/DOC 노출 0",
+      "passed": true,
+      "extra": "(True, '🥕\\n드림 당근셀러\\n\\n위탁 판매자 전용\\n\\n🔒 셀러 전용\\n🥕\\n내 장부 열기\\n\\n사장님이 알려준 이름과 비밀번호를 넣어 주세요\\n\\n1\\n셀러 이름 또는 ID\\n2\\n전용 비밀번호\\n4~8자리\\n👁\\n\\n이름 또는 비밀번호가 맞지 않아요\\n')"
+    },
+    {
+      "name": "A11 이름 없이 4545 → 김민태 로그인 (세션 seller · dream-karrot-only)",
+      "passed": true,
+      "extra": "{'role': 'seller', 'view': 'seller', 'sellerId': 'kimmintea', 'name': '김민태', 'shopId': 'dream-karrot-only', 'prefix': 'B', 'at': 1797727585514}"
+    },
+    {
+      "name": "A11 세션에 비밀번호 없음",
+      "passed": true,
+      "extra": "{'role': 'seller', 'view': 'seller', 'sellerId': 'kimmintea', 'name': '김민태', 'shopId': 'dream-karrot-only', 'prefix': 'B', 'at': 1797727585514}"
+    },
+    {
+      "name": "A11 기존 shops/dream-karrot-only 데이터 유지 — 상품 2건 로드",
+      "passed": true,
+      "extra": "2"
+    },
+    {
+      "name": "A11 기존 품번 B008 유지 · 김민태 품번 B 표시",
+      "passed": true,
+      "extra": "B008"
+    },
+    {
+      "name": "A11 로그인 화면 사라지고 앱 헤더 표시",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "A11 셀러 화면에 사장님 PIN(3535) · 타 셀러 비번 미노출",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "A11 김민태 로그인만으로 레지스트리 문서를 만들지 않음(쓰기 0)",
+      "passed": true,
+      "extra": "None"
+    },
+    {
+      "name": "A11 운영 저장소 밖(shops/dream 등) 요청 0",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "A11 새로고침해도 마지막 로그인(김민태) 유지",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "A12 더보기 메뉴에 나가기 버튼(다른 셀러 로그인)",
+      "passed": true,
+      "extra": "🚪\n나가기 · 다른 셀러 로그인\n이 폰에서 내 장부를 닫아요"
+    },
+    {
+      "name": "A12 로그아웃 → 로그인 화면 · 세션 삭제",
+      "passed": true,
+      "extra": "None"
+    },
+    {
+      "name": "A 콘솔·페이지 오류 0",
+      "passed": true,
+      "extra": "[]"
+    },
+    {
+      "name": "B1 3535 → 사장님 셀러 관리 화면",
+      "passed": true,
+      "extra": "mgr-lock"
+    },
+    {
+      "name": "B1 헤더 — 셀러 관리 · 드림 당근셀러 · 사장님 · 👑 사장님",
+      "passed": true,
+      "extra": "🥕\n셀러 관리\n\n드림 당근셀러 · 사장님\n\n👑 사장님\n등록된 셀러\n1명\n\n셀러마다 비번·품번을 따로 써요\n\n김\n김민태\n품번\nB\n상품 2건\n🔑 비"
+    },
+    {
+      "name": "B1 새 셀러 추가 폼 — 셀러 이름 · 전용 비번 4~8자리 · 품번 접두사 · ✅ 셀러 추가하기",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "B1 사장님 화면에 사장님 PIN(3535) 미노출",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "B1 김민태 카드 — 품번 B · 비번 4545 · 상품 2건 · 이 셀러 화면 보기 · 비번 수정",
+      "passed": true,
+      "extra": "김\n김민태\n품번\nB\n상품 2건\n🔑 비번\n4545\n4~8자리\n이 셀러 화면 보기\n비번 수정"
+    },
+    {
+      "name": "B1 등록된 셀러 수 1명",
+      "passed": true,
+      "extra": "1명"
+    },
+    {
+      "name": "B4 3자리 비번 추가 거부 — 안내 · 레지스트리 미생성",
+      "passed": true,
+      "extra": "전용 비밀번호는 숫자 4~8자리로 입력해 주세요"
+    },
+    {
+      "name": "B4 사장님 PIN(3535)을 셀러 비번으로 거부",
+      "passed": true,
+      "extra": "사장님 PIN은 셀러 비번으로 쓸 수 없어요"
+    },
+    {
+      "name": "B4 품번 접두사 자동 대문자(C)",
+      "passed": true,
+      "extra": "C"
+    },
+    {
+      "name": "B4 허중무 추가 → config/sellers 저장(2명)",
+      "passed": true,
+      "extra": "[{'id': 'kimmintea', 'name': '김민태', 'pin': '4545', 'pinHash': 'v14_832885556cef27d0', 'prefix': 'B', 'shopId': 'dream-karrot-only', 'createdAt': 0, 'active': True}, {'id': 'smxv4l9pl2mvl', 'name': '허중무', 'pin': '7788', 'pinHash': 'v14_3964954b34550150', 'prefix': 'C', 'shopId': 'seller_c_smxv4l9pl2m"
+    },
+    {
+      "name": "B4 허중무 레코드 — pin 7788 · pinHash v14_ · prefix C · shopId seller_c_* · active",
+      "passed": true,
+      "extra": "{'id': 'smxv4l9pl2mvl', 'name': '허중무', 'pin': '7788', 'pinHash': 'v14_3964954b34550150', 'prefix': 'C', 'shopId': 'seller_c_smxv4l9pl2mvl', 'createdAt': 1797727589481, 'active': True}"
+    },
+    {
+      "name": "B4 김민태 레코드 유지 — shopId dream-karrot-only · prefix B · pin 4545",
+      "passed": true,
+      "extra": "{'id': 'kimmintea', 'name': '김민태', 'pin': '4545', 'pinHash': 'v14_832885556cef27d0', 'prefix': 'B', 'shopId': 'dream-karrot-only', 'createdAt': 0, 'active': True}"
+    },
+    {
+      "name": "B4 허중무 카드 등장 — 품번 C · 비번 7788 · 상품 0건 · 등록 2명",
+      "passed": true,
+      "extra": "허\n허중무\n품번\nC\n상품 0건\n🔑 비번\n7788\n4~8자리\n이 셀러 화면 보기\n비번 수정"
+    },
+    {
+      "name": "B4 추가 후 입력칸 비움",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "B5 중복 셀러 이름 거부",
+      "passed": true,
+      "extra": "이미 있는 셀러 이름이에요"
+    },
+    {
+      "name": "B6 중복 품번 접두사 거부",
+      "passed": true,
+      "extra": "이미 쓰는 품번 접두사예요"
+    },
+    {
+      "name": "B8 허중무 '이 셀러 화면 보기' — shopId seller_c_* 전환 · 사장님 미리보기",
+      "passed": true,
+      "extra": "{'s': {'role': 'owner', 'view': 'seller', 'sellerId': 'smxv4l9pl2mvl', 'name': '허중무', 'shopId': 'seller_c_smxv4l9pl2mvl', 'prefix': 'C', 'at': 1797727590482}, 'shop': 'seller_c_smxv4l9pl2mvl', 'items': 0, 'def': 'C001'}"
+    },
+    {
+      "name": "B8 허중무 장부 0건(김민태 2건과 격리) · 첫 품번 C001",
+      "passed": true,
+      "extra": "{'s': {'role': 'owner', 'view': 'seller', 'sellerId': 'smxv4l9pl2mvl', 'name': '허중무', 'shopId': 'seller_c_smxv4l9pl2mvl', 'prefix': 'C', 'at': 1797727590482}, 'shop': 'seller_c_smxv4l9pl2mvl', 'items': 0, 'def': 'C001'}"
+    },
+    {
+      "name": "B8 상단 복귀 바 표시 — 허중무 미리보기 · ← 셀러 관리",
+      "passed": true,
+      "extra": "허중무 미리보기 · 품번 C"
+    },
+    {
+      "name": "B8 미리보기 화면에도 다른 셀러(김민태·4545) 미노출",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "B8 로컬 저장 키 분리 — 허중무 전용 키 사용(0건) · 기존 dkonly_items_v1 은 건드리지 않음(빈 폰 0건)",
+      "passed": true,
+      "extra": "(0, 0)"
+    },
+    {
+      "name": "B8 미리보기에서 shops/dream-karrot-only 장부 요청 0 (읽기·쓰기 모두)",
+      "passed": true,
+      "extra": "[]"
+    },
+    {
+      "name": "B8 ← 셀러 관리 → 사장님 셀러 관리 화면 복귀",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "B9 김민태 '이 셀러 화면 보기' — dream-karrot-only · 상품 2건 · B008",
+      "passed": true,
+      "extra": "{'shop': 'dream-karrot-only', 'items': 2, 'inp': 'B008', 'who': '김민태 미리보기 · 품번 B'}"
+    },
+    {
+      "name": "B10 비번 수정 폼 펼침 — maxlength=8 · placeholder 비밀번호 4~8자리 · 저장/취소",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "B10 허중무 비번 수정 → 저장(8자리 12345678 · 해시 변경)",
+      "passed": true,
+      "extra": "('12345678', 'v14_a464a5ad4d5a2978')"
+    },
+    {
+      "name": "B10 카드에 새 비번 표시 · 수정 폼 닫힘",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "B10 취소 → 저장 안 됨(김민태 4545 유지) · 폼 닫힘",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "B11 사장님 나가기 → 로그인 화면",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "C1 비번 수정 후 옛 비번(7788) 로그인 거부",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "C2 허중무 + 새 8자리 비번(12345678) 로그인 성공",
+      "passed": true,
+      "extra": "{'role': 'seller', 'view': 'seller', 'sellerId': 'smxv4l9pl2mvl', 'name': '허중무', 'shopId': 'seller_c_smxv4l9pl2mvl', 'prefix': 'C', 'at': 1797727594197}"
+    },
+    {
+      "name": "C2 shopId seller_c_* · 상품 0건 · 공유함 0건 · 첫 품번 C001",
+      "passed": true,
+      "extra": "{'s': {'role': 'seller', 'view': 'seller', 'sellerId': 'smxv4l9pl2mvl', 'name': '허중무', 'shopId': 'seller_c_smxv4l9pl2mvl', 'prefix': 'C', 'at': 1797727594197}, 'shop': 'seller_c_smxv4l9pl2mvl', 'items': 0, 'share': 0, 'inp': 'C001', 'def': 'C001'}"
+    },
+    {
+      "name": "C2 허중무 전용 저장소 meta 생성 — shops/seller_c_*/meta/main nextNo C001",
+      "passed": true,
+      "extra": "{'nextNo': 'C001', 'note': '빈티지 특성상 미세 사용감 있을 수 있습니다', 'updatedAt': 1797727590586, 'uid': 'ucvbivp'}"
+    },
+    {
+      "name": "C2 셀러 화면에 다른 셀러·사장님 PIN·옛 비번 미노출",
+      "passed": true,
+      "extra": "[]"
+    },
+    {
+      "name": "C2 로컬 키 분리 — 허중무 전용 키(dkonly_items_v1__<id>)만 사용 · 기존 dkonly_items_v1/meta 키 생성 0 · 품번 C001",
+      "passed": true,
+      "extra": "(None, None, '[]', ['dkonly_lang', 'dkonly_items_v1__smxv4l9pl2mvl', 'dkonly_tab_v1__smxv4l9pl2mvl', 'dkonly_session_v1'])"
+    },
+    {
+      "name": "C2 로그인 확인용 config/sellers 읽기 외 shops/dream-karrot-only 요청 0",
+      "passed": true,
+      "extra": "[]"
+    },
+    {
+      "name": "C2 허중무 앱 입장 후 shops/dream-karrot-only 요청 완전 0 (레지스트리 포함)",
+      "passed": true,
+      "extra": "[]"
+    },
+    {
+      "name": "C2 품번 접두사 칩에 C(C001) 표시",
+      "passed": true,
+      "extra": "['C (C001)', 'A (A001)', 'V (V001)', '숫자만']"
+    },
+    {
+      "name": "C3 상품 등록 준비 — 사진 1장 → 7컷 · 품번 C001",
+      "passed": true,
+      "extra": "C001"
+    },
+    {
+      "name": "C3 허중무 상품 저장 → shops/seller_c_*/items 에 C001 등록",
+      "passed": true,
+      "extra": "C001"
+    },
+    {
+      "name": "C3 저장 후 meta.nextNo C001 → C002 전진",
+      "passed": true,
+      "extra": "{'nextNo': 'C002', 'note': '빈티지 특성상 미세 사용감 있을 수 있습니다', 'updatedAt': 1797727597967, 'uid': 'u5qbbzq'}"
+    },
+    {
+      "name": "C3 저장 후 품번 칸도 C002",
+      "passed": true,
+      "extra": "C002"
+    },
+    {
+      "name": "C3 공유함에도 허중무 저장소(share)에 올라감",
+      "passed": true,
+      "extra": "1"
+    },
+    {
+      "name": "C3 김민태 저장소(shops/dream-karrot-only) 쓰기 0 · 데이터 그대로(상품 2·B008)",
+      "passed": true,
+      "extra": "[]"
+    },
+    {
+      "name": "C3 새로고침 후 허중무 세션·C002·상품 1건 유지 · 전용 로컬 meta 키에 C002",
+      "passed": true,
+      "extra": "({'shop': 'seller_c_smxv4l9pl2mvl', 'n': 1, 'no': 'C001', 'm': 'C002', 'inp': 'C002'}, 'C002')"
+    },
+    {
+      "name": "C3 +1 버튼 — C002 → C003",
+      "passed": true,
+      "extra": "C003"
+    },
+    {
+      "name": "C3 허중무 더보기 메뉴 — 나가기만 · 타 셀러/사장님 PIN 미노출",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "C 콘솔·페이지 오류 0",
+      "passed": true,
+      "extra": "[]"
+    },
+    {
+      "name": "D1 새 폰 허중무 첫 입장 — 원격 meta.nextNo C005 유지(덮어쓰기 0)",
+      "passed": true,
+      "extra": "{'remote': 'C005', 'local': 'C005', 'writes': 0}"
+    },
+    {
+      "name": "D1 품번 칸 C005 · 새 폰도 허중무 상품 1건 내려받음",
+      "passed": true,
+      "extra": "('C005', 1)"
+    },
+    {
+      "name": "D2 더 작은 번호(C003)로 원격 C005 덮어쓰기 차단 · 로컬 C005 회복",
+      "passed": true,
+      "extra": "('C005', 'C005')"
+    },
+    {
+      "name": "D3 정상 전진 C006 → 원격 반영",
+      "passed": true,
+      "extra": "C006"
+    },
+    {
+      "name": "D4 다른 폰의 원격 meta C007 따라옴 · 품번 칸 갱신",
+      "passed": true,
+      "extra": "('C007', 'C007')"
+    },
+    {
+      "name": "D5 새 폰 김민태 — 원격 B008 유지 · meta 쓰기 0 · 상품 2건",
+      "passed": true,
+      "extra": "{'remote': 'B008', 'local': 'B008', 'writes': 0}"
+    },
+    {
+      "name": "D6 스냅샷 전 metaReady=false · pushMeta 쓰기 0",
+      "passed": true,
+      "extra": "({'ready': False, 'mode': 'live'}, [])"
+    },
+    {
+      "name": "D6 스냅샷 전 C009 저장 — C005 로 덮이지 않고 원격·로컬 C009",
+      "passed": true,
+      "extra": "{'remote': 'C009', 'local': 'C009'}"
+    },
+    {
+      "name": "E1 사장님 화면 상품 건수 — 김민태 2건 · 허중무 1건",
+      "passed": true,
+      "extra": "['상품 2건', '상품 1건']"
+    },
+    {
+      "name": "E1 두 번째 새 셀러 테스트(D·11223344·8자리) 추가 — shopId seller_d_*",
+      "passed": true,
+      "extra": "{'id': 'smxv4llzp09v1', 'name': '테스트', 'pin': '11223344', 'pinHash': 'v14_27cb6cdd0df7e25c', 'prefix': 'D', 'shopId': 'seller_d_smxv4llzp09v1', 'createdAt': 1797727605397, 'active': True}"
+    },
+    {
+      "name": "E2 테스트 로그인 — shopId seller_d_* · 상품 0건 · 첫 품번 D001",
+      "passed": true,
+      "extra": "{'shop': 'seller_d_smxv4llzp09v1', 'items': 0, 'share': 0, 'inp': 'D001'}"
+    },
+    {
+      "name": "E2 테스트 저장소 meta.nextNo D001 생성",
+      "passed": true,
+      "extra": "{'nextNo': 'D001', 'note': '빈티지 특성상 미세 사용감 있을 수 있습니다', 'updatedAt': 1797727606169, 'uid': 'uer9hyk'}"
+    },
+    {
+      "name": "E2 테스트 로그인 후 김민태·허중무 저장소 요청 0 (로그인 확인 config/sellers 제외)",
+      "passed": true,
+      "extra": "[]"
+    },
+    {
+      "name": "E2 테스트 화면에 허중무·김민태·4545·7788 미노출",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "E2 김민태(2건)·허중무(1건) 데이터 그대로",
+      "passed": true,
+      "extra": ""
+    },
+    {
+      "name": "전체 콘솔·페이지 오류 0건",
+      "passed": true,
+      "extra": "[]"
+    }
+  ],
+  "source": "/workspace/work/dream-karrot-only-pwa/index.html",
+  "firestore": "mock-local",
+  "data": "synthetic"
+}

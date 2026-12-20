@@ -12,6 +12,34 @@
 
 ---
 
+## v14 (2026-12-20) — 👥 다중 셀러 · 개인별 전용 비번(4~8자리) · 셀러별 데이터 완전 분리 · 사장님 셀러 관리
+
+승인 시안(`work/_seller_multi_preview/preview_seller_login.png` · `preview_owner_seller_mgr.png`) 그대로 `드림 당근셀러`에 **다중 셀러(개인별 ID + 4~8자리 전용 비밀번호 · 셀러별 데이터 완전 분리 · 사장님 셀러 추가/관리)** 기능을 붙였습니다.
+
+- **셀러 로그인 화면** — ① `셀러 이름 또는 ID`(예: `허중무`) + ② `전용 비밀번호`(숫자 **4~8자리** · `maxlength="8"` · `inputmode="numeric"` · 👁 보기) → `[ 열기 ]`. 로그인 화면에는 사장님 PIN·다른 셀러·기본 비번을 전혀 보여 주지 않습니다(화면 문구에 `3535`·`4545`·`김민태` 없음).
+  - 마지막 로그인은 이 폰에 기억(`localStorage dkonly_session_v1` — 비번·타 셀러 정보는 저장하지 않음)되고 새로고침·재진입 시 그 셀러 화면으로 바로 열립니다. `⋯ 더보기 · 설정 → 🚪 나가기 · 다른 셀러 로그인`으로 세션을 지우고 로그인 화면으로 돌아갑니다.
+  - **기존 사용자 호환** — 이름 없이 `4545`만 넣거나 `김민태`+`4545`로 들어오면 기존 `shops/dream-karrot-only` 장부(품번 접두사 `B` · 기존 상품·`meta.nextNo` 그대로)가 열립니다. 사장님 PIN `3535`는 이름 없이/이름과 함께 넣어도 사장님 **셀러 관리** 화면으로 들어갑니다.
+  - 잘못된 이름/비번은 `이름 또는 비밀번호가 맞지 않아요` 하나로만 안내합니다. 4자리 미만은 입력 단계에서 안내합니다.
+- **셀러별 데이터 완전 분리 (Firestore + 로컬)**
+  - 사장님 레지스트리: `shops/dream-karrot-only/config/sellers` — 문서 1개에 `sellers: [{ id, name, pin, pinHash, prefix, shopId, createdAt, active }]` (`pinHash`는 `v14_…` 해시로 로그인 확인, `pin`은 사장님 화면 표시용). 문서가 없어도 **김민태**(기본 `4545` · 품번 `B` · `shopId dream-karrot-only`)가 기본으로 있으며, 셀러 로그인만으로는 레지스트리 문서를 쓰지 않습니다.
+  - 새 셀러를 추가하면 그 셀러 전용 `shopId = seller_{접두사 소문자}_{id}` (예: `shops/seller_c_s…`)가 생기고 `items · meta/main · share · share/{id}/photos · dispatches · done · sales/main` 등 모든 Firestore 경로가 그 `shopId`로만 읽고 씁니다.
+  - 로컬도 분리 — 김민태는 기존 `dkonly_*` 키/`dkonly_photos` IndexedDB 그대로, 새 셀러는 `dkonly_items_v1__<sellerId>` · `dkonly_meta_v1__<sellerId>` · `dkonly_ks_v1__<sellerId>` · `dkonly_tab_v1__<sellerId>` · IndexedDB `dkonly_photos__<sellerId>` · `dkonly_capture_draft__<sellerId>` 전용 키를 씁니다. 다른 셀러 장부는 화면·로컬·Firestore 요청 어디에도 나타나지 않습니다.
+  - 새 셀러의 기본 품번은 `{접두사}001` (허중무 → `C001`). v13의 새 기기 `meta.nextNo` 덮어쓰기 방지(첫 원격 meta 스냅샷 전 `pushMeta` 차단 · 기본값/더 작은 번호 차단)가 모든 셀러 `shopId`에 그대로 적용됩니다.
+- **사장님 셀러 관리 (PIN `3535` → 👑 사장님)** — `셀러 관리` 화면: 등록된 셀러 카드(이름 · 품번 접두사 · 상품 건수 · 🔑 비번 · `[ 이 셀러 화면 보기 ]` · `[ 비번 수정 ]`) · `＋ 새 셀러 추가`(셀러 이름 · 전용 비번 4~8자리 · 품번 접두사 → `[ ✅ 셀러 추가하기 ]` 즉시 등록·그 비번으로 로그인 가능) · `[ 비번 수정 ]`(4~8자리 입력 · 저장/취소).
+  - `이 셀러 화면 보기` → 그 셀러의 `shopId` 장부로 전환(헤더에 `← 셀러 관리` 바 + `허중무 미리보기 · 품번 C`), `← 셀러 관리`로 사장님 화면 복귀. `⋯ 더보기`에도 `셀러 관리로 돌아가기` · `나가기`가 있습니다.
+  - 검증: 이름 중복 · 품번 접두사 중복 · 사장님 PIN(`3535`)을 셀러 비번으로 쓰기 · 접두사 형식(영문/숫자 1~2자)은 거부합니다.
+  - 사장님 화면에서도 `3535`는 표시하지 않으며, 셀러 모드에서는 사장님 관리 데이터·타 셀러 목록을 렌더링하지 않습니다(로그인 확인 때만 `config/sellers`를 읽고 성공한 셀러의 정보만 세션에 남김).
+- `sw.js` 캐시 `dream-karrot-only-v14`.
+- 검증:
+```bash
+LD_LIBRARY_PATH=/workspace/.pwlibs/root/usr/lib/x86_64-linux-gnu python3 work/dream-karrot-only-pwa/_test/test_v14_multi_seller.py   # 로컬 모사 Firestore — 106/106
+LD_LIBRARY_PATH=/workspace/.pwlibs/root/usr/lib/x86_64-linux-gnu python3 work/dream-karrot-only-pwa/_test/live_v14_readonly.py         # 라이브 읽기 전용
+```
+  - `test_v14_multi_seller.py`는 v13의 새 폰 `meta.nextNo` 회귀(D1~D6: 원격 `C005`/`B008` 유지 · 더 작은 번호 차단 · 스냅샷 지연 중 큰 번호 저장 · 다른 폰 번호 따라오기)와 390px/320px 넘침 0 · 콘솔 오류 0을 포함합니다. 로그인 화면이 생기기 전 기준인 `test_v13_meta_new_device.py`는 v14 테스트로 대체됩니다.
+  - 스크린샷: `_test/shots/v14_login_390.png` · `v14_login_320.png` · `v14_owner_mgr_390.png` · `v14_owner_mgr_edit_390.png` · `v14_owner_view_heo_390.png` · `v14_seller_heo_390.png` · `v14_owner_mgr_3_390.png`
+
+---
+
 ## v13 (2026-12-20) — 새 폰 첫 입장 때 원격 meta.nextNo 덮어쓰기 수정
 
 새 기기(빈 localStorage)에서 처음 입장하면 첫 원격 `meta` 스냅샷을 받기 전에 `pushMeta()`가 실행돼 공용 저장소의 `meta.nextNo`(예: `B008`)를 이 폰의 기본값으로 덮어쓰던 버그를 고쳤습니다. 첫 원격 meta 스냅샷이 확인되기 전에는 `pushMeta()`가 쓰지 않고, 시작 기본값이나 원격보다 작은 번호로는 덮어쓰지 않습니다. 원격 번호를 받으면 자동으로 채워져 있던 1번 탭 품번 칸도 새 번호로 맞춥니다.
