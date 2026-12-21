@@ -5741,7 +5741,7 @@
         try { paintHeadNo(); renderPfxChips(); } catch (e) {}
       }
     }
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (!uiBoot) { window.scrollTo({ top: 0, behavior: 'auto' }); uiSaveNow(); }
   }
   /* v37 — sticky 툴바가 헤더 바로 아래 붙게: 헤더 높이를 --topH 로 넘긴다 */
   function paintTopH() {
@@ -8017,12 +8017,31 @@
       return n > keep ? Object.assign({}, r, { img: '', img2: '', src: '' }) : r;
     });
   }
+  /* v15 — 올리던 사진 2장(초안)은 IndexedDB(kv 'ks_photos')로 · localStorage 에는 글자만 (5MB 한계 우회) */
+  function ksPhotosSave(list) {
+    var arr = (Array.isArray(list) ? list : []).filter(function (x) { return x && /^data:/.test(String(x || '')); }).slice(0, 2);
+    if (!arr.length) { try { draftIdbDel('ks_photos'); } catch (e) {} return; }
+    try { draftIdbSet('ks_photos', { photos: arr, at: Date.now() }); } catch (e) {}
+  }
+  function ksPhotosRestore() {
+    if (ks.form.photos && ks.form.photos.some(Boolean)) return Promise.resolve(false);
+    return draftIdbGet('ks_photos').then(function (m) {
+      if (!m || !Array.isArray(m.photos) || !m.photos.length) return false;
+      ks.form.photos = [m.photos[0] || '', m.photos[1] || ''];
+      if (ks.sub === 'make' || ks.form.editingId) {
+        if (state.tab === 'kship') renderKs(true);
+      }
+      return true;
+    }).catch(function () { return false; });
+  }
   function ksSave() {
+    try { ksPhotosSave(ks.form.photos); } catch (e) {}
+    var formSlim = Object.assign({}, ks.form, { photos: [] });
     var steps = [9999, 6, 0];
     for (var i = 0; i < steps.length; i++) {
       try {
         localStorage.setItem(LS_KS, JSON.stringify({
-          form: ks.form, sub: ks.sub, sales: ks.sales, seq: ks.seq, rangeFrom: ks.rangeFrom, rangeTo: ks.rangeTo,
+          form: formSlim, sub: ks.sub, sales: ks.sales, seq: ks.seq, rangeFrom: ks.rangeFrom, rangeTo: ks.rangeTo,
           dispatches: ksSlimList(ks.dispatches, steps[i]), done: ksSlimList(ks.done, steps[i])
         }));
         return true;
@@ -8044,8 +8063,9 @@
         if (raw.form && typeof raw.form === 'object') ks.form = Object.assign(ks.form, raw.form);
         if (!Array.isArray(ks.form.photos)) ks.form.photos = [];
         if (typeof ks.form.editingId !== 'string') ks.form.editingId = '';
-        /* v7 — 예전 버전이 sub:'make'로 저장해 둔 폰도 새로고침하면 바로 전체 지시서 목록으로 시작한다 */
+        /* v15 — 출고지시서 만들기 화면에서 새로고침·앱 전환돼도 그 화면 그대로 (예전 sub:'make' 복원) */
         if (raw.sub === 'done' || raw.sub === 'sales') ks.sub = 'sales';
+        else if (raw.sub === 'make') ks.sub = 'make';
         else ks.sub = 'list';
         if (Array.isArray(raw.dispatches)) ks.dispatches = raw.dispatches.map(ksNormRec);
         if (Array.isArray(raw.done)) ks.done = raw.done.map(ksNormRec);
@@ -9097,6 +9117,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#shFilter [data-sf]'), function (b) {
       b.addEventListener('click', function () {
         state.share = b.getAttribute('data-sf');
+        try { uiSaveNow(); } catch (e) {}
         renderShare(true);
       });
     });
@@ -9111,6 +9132,7 @@
       var shQTimer = null;
       shQ.addEventListener('input', function () {
         state.shQ = shQ.value;
+        try { uiSaveNow(); } catch (e) {}
         clearTimeout(shQTimer);
         shQTimer = setTimeout(function () { shQTimer = null; renderShare(true); }, 120);
       });
@@ -9252,6 +9274,54 @@
     window.addEventListener('blur', function () { shareDraftFlushAll(); });
   }
 
+
+  /* ══════════════════ v15 — 보던 화면·필터·검색어·스크롤·사진 초안 유지 ══════════════════
+     · localStorage dkonly_ui_v1: { share, shQ, scroll: { 탭: y } } — 스크롤 150ms 디바운스 + pagehide/visibilitychange 즉시
+     · 3번 탭 출고지시서 만들기 사진 2장은 IndexedDB(kv 'ks_photos')에 · 글자는 dkonly_ks_v1 */
+  var LS_UI = NSK('dkonly_ui_v1');
+  var uiBoot = false, uiScrollT = null, uiRestoreS = null;
+  function uiRead() { try { var o = JSON.parse(localStorage.getItem(LS_UI) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+  function uiWrite(o) { try { localStorage.setItem(LS_UI, JSON.stringify(o)); } catch (e) {} }
+  function uiCurY() { return Math.max(0, Math.round(window.pageYOffset || document.documentElement.scrollTop || 0)); }
+  function uiSaveNow() {
+    if (uiBoot) return;
+    var o = uiRead();
+    o.share = state.share; o.shQ = String(state.shQ || '');
+    o.scroll = o.scroll || {};
+    if (!uiRestoreS && state.tab) o.scroll[state.tab] = uiCurY();
+    o.at = Date.now();
+    uiWrite(o);
+  }
+  function uiCancelRestore() {
+    if (!uiRestoreS) return;
+    (uiRestoreS.timers || []).forEach(function (t) { clearTimeout(t); });
+    uiRestoreS = null;
+  }
+  function uiRestoreStart(tab, y) {
+    uiCancelRestore();
+    if (!(y > 8)) return;
+    var r = { tab: tab, y: y, timers: [] };
+    uiRestoreS = r;
+    try { window.scrollTo(0, y); } catch (e) {}
+    [80, 200, 420, 700, 1100, 1600, 2200, 3000].forEach(function (ms) {
+      r.timers.push(setTimeout(function () {
+        if (uiRestoreS !== r || state.tab !== tab) return;
+        try { window.scrollTo(0, y); } catch (e) {}
+      }, ms));
+    });
+    r.timers.push(setTimeout(function () { if (uiRestoreS === r) uiRestoreS = null; }, 3300));
+  }
+  window.addEventListener('scroll', function () {
+    if (uiBoot || uiRestoreS) return;
+    clearTimeout(uiScrollT);
+    uiScrollT = setTimeout(function () { uiScrollT = null; if (uiBoot || uiRestoreS) return; uiSaveNow(); }, 150);
+  }, { passive: true });
+  ['touchstart', 'wheel', 'keydown'].forEach(function (ev) {
+    window.addEventListener(ev, function () { if (uiRestoreS) uiCancelRestore(); }, { passive: true, capture: true });
+  });
+  window.addEventListener('pagehide', function () { clearTimeout(uiScrollT); uiScrollT = null; uiSaveNow(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { clearTimeout(uiScrollT); uiScrollT = null; uiSaveNow(); } });
+
   /* ══════════════════ 시작 ══════════════════ */
   function startApp() {
     document.body.classList.remove('auth-pending', 'auth-lock', 'mgr-lock');
@@ -9281,10 +9351,19 @@
     paintSync();
     paintAIKey();
     renderPfxChips();
+    /* v15 — 보던 필터·검색어 복원 (모드별 ui 키) */
+    var savedUi = uiRead();
+    if (savedUi.share === 'wait' || savedUi.share === 'done' || savedUi.share === 'all') state.share = savedUi.share;
+    if (typeof savedUi.shQ === 'string') state.shQ = savedUi.shQ;
+    if ($('shQ')) $('shQ').value = state.shQ;
     renderShare(true);
     var savedTab = readSavedTab();  /* v24 — 마지막으로 보고 있던 탭으로 복원 (없으면 1번) */
     if (savedTab) state.tab = savedTab;
+    uiBoot = true;
     setTab(state.tab);
+    uiBoot = false;
+    var y0 = ((uiRead().scroll || {})[state.tab]) || 0;
+    if (y0 > 8) uiRestoreStart(state.tab, y0);
     window.__dk = { state: state, share: share, ks: ks, sync: sync, cloud: sync, readAIKey: readAIKey, items: function () { return items; }, photos: function () { return photos; }, cuts: function () { return cuts; }, ksNormDate: ksNormDate, ksDateGroups: ksDateGroups, ksStatsCalc: ksStatsCalc, ksDoneDateKey: ksDoneDateKey, ksIsoLabel: ksIsoLabel, renderKs: renderKs, renderShare: renderShare, ksSalesOpen: ksSalesOpen, ksStartEdit: ksStartEdit, shareDraft: function () { return shareDraft; }, shareLensOpen: shareLensOpen, meta: function () { return meta; }, saveMeta: saveMeta, pushMeta: pushMeta, nextNoOf: nextNoOf, shopId: function () { return SHOP; }, session: function () { return SELLER_SESSION; }, defaultNo: function () { return DEFAULT_START_NO; }, logout: reloadToLogin, backToMgr: reloadToMgr };
     /* v14 — 세션 화면 표시 · 셀러 이름 · 사장님 미리보기 바 · 나가기 버튼 */
     if ($('stNoInput')) $('stNoInput').placeholder = DEFAULT_START_NO;
@@ -9301,6 +9380,7 @@
     if ($('btnLogout')) $('btnLogout').addEventListener('click', reloadToLogin);
     bootSync();
     restoreCaptureMediaDraft();     /* v24 — 1번 탭 사진·분할컷 초안 복원 (IndexedDB) */
+    try { ksPhotosRestore(); } catch (e) {}   /* v15 — 3번 탭 출고지시서 올리던 사진 2장 복원 (IndexedDB) */
     if (window.MutationObserver) {
       new MutationObserver(function () { scheduleApply(); })
         .observe(document.body, { childList: true, subtree: true, characterData: true });
